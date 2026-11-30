@@ -29,7 +29,7 @@
     <application
         android:name=".MainApplication"
         android:icon="@mipmap/ic_launcher"
-        android:label="NSERVER"
+        android:label="OMNIA"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true">
 

@@ -1,12 +1,12 @@
-name: NSERVER - Gerar instaladores (Windows e Android)
+name: OMNIA - Gerar instaladores (Windows e Android)
 
-# Roda sozinho a cada envio para o branch "nserver" e tambem pode ser
-# disparado pela aba Actions. Os instaladores saem no release "nserver".
+# Roda sozinho a cada envio para o branch "omnia" e tambem pode ser
+# disparado pela aba Actions. Os instaladores saem no release "omnia".
 on:
   workflow_dispatch:
   push:
     branches:
-      - nserver
+      - omnia
     paths-ignore:
       - "**.md"
 
@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: nserver-build
+  group: omnia-build
   cancel-in-progress: true
 
 jobs:
@@ -23,4 +23,4 @@ jobs:
     secrets: inherit
     with:
       upload-artifact: true
-      upload-tag: "nserver"
+      upload-tag: "omnia"

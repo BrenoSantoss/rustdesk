@@ -1,9 +1,9 @@
-// NSERVER: intranet da empresa.
+// OMNIA: intranet da empresa.
 //
 // O servidor da empresa compartilha pastas pelo Windows (SMB). Este modulo
 // liga essas pastas como unidades (ex.: Documentos = A:, Fortes = F:):
 //   - na rede da empresa: direto pelo IP local do servidor;
-//   - fora da empresa: por um tunel criptografado do proprio NSERVER ate o
+//   - fora da empresa: por um tunel criptografado do proprio OMNIA ate o
 //     servidor (porta local 44445 -> porta 445 do servidor), sem Tailscale.
 // Tambem da atalhos para acessar a tela e os arquivos do servidor.
 
@@ -13,24 +13,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 
-const String kNsServerId = 'nserver-server-id';
-const String kNsLanIp = 'nserver-server-lan-ip';
-const String kNsShares = 'nserver-shares';
-const String kNsAutoConnect = 'nserver-auto-connect';
-const String kNsDefaultShares = 'Documentos=A:;Fortes=F:';
-const int kNsTunnelPort = 44445;
+const String kOmniaServerId = 'omnia-server-id';
+const String kOmniaLanIp = 'omnia-server-lan-ip';
+const String kOmniaShares = 'omnia-shares';
+const String kOmniaAutoConnect = 'omnia-auto-connect';
+const String kOmniaDefaultShares = 'Documentos=A:;Fortes=F:';
+const int kOmniaTunnelPort = 44445;
 
-class NServer {
+class Omnia {
   static bool _autoConnectDone = false;
 
   static String _opt(String key) => bind.mainGetLocalOption(key: key).trim();
 
-  static String get serverId => _opt(kNsServerId).replaceAll(' ', '');
-  static String get lanIp => _opt(kNsLanIp);
-  static bool get autoConnect => _opt(kNsAutoConnect) != 'N';
+  static String get serverId => _opt(kOmniaServerId).replaceAll(' ', '');
+  static String get lanIp => _opt(kOmniaLanIp);
+  static bool get autoConnect => _opt(kOmniaAutoConnect) != 'N';
   static String get sharesText {
-    final v = _opt(kNsShares);
-    return v.isEmpty ? kNsDefaultShares : v;
+    final v = _opt(kOmniaShares);
+    return v.isEmpty ? kOmniaDefaultShares : v;
   }
 
   /// "Documentos=A:;Fortes=F:" -> {Documentos: A:, Fortes: F:}
@@ -145,21 +145,21 @@ class NServer {
       if (id.isEmpty) {
         return 'Configure o ID do servidor (botão de engrenagem).';
       }
-      if (!await portOpen('127.0.0.1', kNsTunnelPort,
+      if (!await portOpen('127.0.0.1', kOmniaTunnelPort,
           timeout: const Duration(milliseconds: 500))) {
         await connect(context, id, isTcpTunneling: true);
         var ok = false;
         for (var i = 0; i < 40 && !ok; i++) {
           await Future.delayed(const Duration(seconds: 1));
-          ok = await portOpen('127.0.0.1', kNsTunnelPort,
+          ok = await portOpen('127.0.0.1', kOmniaTunnelPort,
               timeout: const Duration(milliseconds: 500));
         }
         if (!ok) {
-          return 'O túnel até o servidor não abriu. Confira se o servidor está ligado e com o NSERVER aberto.';
+          return 'O túnel até o servidor não abriu. Confira se o servidor está ligado e com o OMNIA aberto.';
         }
       }
       host = '127.0.0.1';
-      extra.addAll(['/TCPPORT:$kNsTunnelPort', '/persistent:no']);
+      extra.addAll(['/TCPPORT:$kOmniaTunnelPort', '/persistent:no']);
     }
 
     final done = <String>[];
@@ -221,11 +221,11 @@ class NServer {
     await gFFI.dialogManager.show<bool>((setState, close, context) {
       save() async {
         await bind.mainSetLocalOption(
-            key: kNsServerId, value: id.text.replaceAll(' ', '').trim());
-        await bind.mainSetLocalOption(key: kNsLanIp, value: ip.text.trim());
-        await bind.mainSetLocalOption(key: kNsShares, value: sh.text.trim());
+            key: kOmniaServerId, value: id.text.replaceAll(' ', '').trim());
+        await bind.mainSetLocalOption(key: kOmniaLanIp, value: ip.text.trim());
+        await bind.mainSetLocalOption(key: kOmniaShares, value: sh.text.trim());
         await bind.mainSetLocalOption(
-            key: kNsAutoConnect, value: auto ? 'Y' : 'N');
+            key: kOmniaAutoConnect, value: auto ? 'Y' : 'N');
         close(true);
       }
 
@@ -238,8 +238,8 @@ class NServer {
             TextField(
               controller: id,
               decoration: const InputDecoration(
-                  labelText: 'ID NSERVER do servidor',
-                  helperText: 'Aparece na tela inicial do NSERVER no servidor'),
+                  labelText: 'ID OMNIA do servidor',
+                  helperText: 'Aparece na tela inicial do OMNIA no servidor'),
             ),
             TextField(
               controller: ip,
@@ -259,7 +259,7 @@ class NServer {
                 contentPadding: EdgeInsets.zero,
                 value: auto,
                 onChanged: (v) => setState(() => auto = v ?? true),
-                title: const Text('Conectar as pastas ao abrir o NSERVER'),
+                title: const Text('Conectar as pastas ao abrir o OMNIA'),
               ),
           ],
         ),
@@ -275,14 +275,14 @@ class NServer {
 }
 
 /// Card shown at the top of the connection page.
-class NServerIntranetCard extends StatefulWidget {
-  const NServerIntranetCard({Key? key}) : super(key: key);
+class OmniaIntranetCard extends StatefulWidget {
+  const OmniaIntranetCard({Key? key}) : super(key: key);
 
   @override
-  State<NServerIntranetCard> createState() => _NServerIntranetCardState();
+  State<OmniaIntranetCard> createState() => _OmniaIntranetCardState();
 }
 
-class _NServerIntranetCardState extends State<NServerIntranetCard> {
+class _OmniaIntranetCardState extends State<OmniaIntranetCard> {
   static const Color navy = Color(0xFF0B1F3A);
   static const Color gold = Color(0xFFC9A227);
 
@@ -294,19 +294,19 @@ class _NServerIntranetCardState extends State<NServerIntranetCard> {
   void initState() {
     super.initState();
     _refresh();
-    NServer.maybeAutoConnect(context, (msg) {
+    Omnia.maybeAutoConnect(context, (msg) {
       if (mounted) setState(() => _message = msg);
     });
   }
 
   Future<void> _refresh() async {
     String where;
-    if (NServer.serverId.isEmpty && NServer.lanIp.isEmpty) {
+    if (Omnia.serverId.isEmpty && Omnia.lanIp.isEmpty) {
       where = 'Servidor não configurado: toque na engrenagem.';
-    } else if (await NServer.isOnCompanyLan()) {
+    } else if (await Omnia.isOnCompanyLan()) {
       where = 'Você está na rede da empresa.';
     } else {
-      where = 'Fora da empresa: acesso pelo túnel seguro do NSERVER.';
+      where = 'Fora da empresa: acesso pelo túnel seguro do OMNIA.';
     }
     if (mounted) setState(() => _where = where);
   }
@@ -332,9 +332,9 @@ class _NServerIntranetCardState extends State<NServerIntranetCard> {
   }
 
   void _needServer(void Function(String id) go) {
-    final id = NServer.serverId;
+    final id = Omnia.serverId;
     if (id.isEmpty) {
-      NServer.showSettings().then((_) => _refresh());
+      Omnia.showSettings().then((_) => _refresh());
     } else {
       go(id);
     }
@@ -392,7 +392,7 @@ class _NServerIntranetCardState extends State<NServerIntranetCard> {
             IconButton(
               tooltip: 'Configurar servidor',
               icon: const Icon(Icons.settings),
-              onPressed: () => NServer.showSettings().then((_) => _refresh()),
+              onPressed: () => Omnia.showSettings().then((_) => _refresh()),
             ),
           ]),
           const SizedBox(height: 10),
@@ -409,10 +409,10 @@ class _NServerIntranetCardState extends State<NServerIntranetCard> {
                         (id) => connect(context, id, isFileTransfer: true))),
             if (isWindows)
               _button('Conectar pastas', Icons.drive_file_move_outline,
-                  _busy ? null : () => _action(() => NServer.connectFolders(context))),
+                  _busy ? null : () => _action(() => Omnia.connectFolders(context))),
             if (isWindows)
               _button('Desconectar pastas', Icons.link_off,
-                  _busy ? null : () => _action(NServer.disconnectFolders)),
+                  _busy ? null : () => _action(Omnia.disconnectFolders)),
           ]),
           if (_message.isNotEmpty)
             Padding(
