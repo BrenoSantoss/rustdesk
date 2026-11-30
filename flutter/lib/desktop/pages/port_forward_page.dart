@@ -6,6 +6,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
 import 'package:flutter_hbb/models/model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:flutter_hbb/nserver/intranet.dart';
 import 'package:get/get.dart';
 
 const double _kColumn1Width = 30;
@@ -78,6 +79,17 @@ class _PortForwardPageState extends State<PortForwardPage>
         isRdp: widget.isRDP);
     Get.put<FFI>(_ffi, tag: 'pf_${widget.id}');
     debugPrint("Port forward page init success with id ${widget.id}");
+    // NSERVER: the window opened for the company server always carries the
+    // folder tunnel (local 44445 -> server 445). A saved rule is kept as is.
+    if (!widget.isRDP && NServer.isServerTunnel(widget.id)) {
+      Future.delayed(const Duration(milliseconds: 800), () {
+        bind.sessionAddPortForward(
+            sessionId: _ffi.sessionId,
+            localPort: kNsTunnelPort,
+            remoteHost: 'localhost',
+            remotePort: 445);
+      });
+    }
     // Call onSelected in post frame callback, since we cannot guarantee that the callback will not call setState.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.tabController.onSelected?.call(widget.id);

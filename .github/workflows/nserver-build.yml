@@ -1,0 +1,26 @@
+name: NSERVER - Gerar instaladores (Windows e Android)
+
+# Roda sozinho a cada envio para o branch "nserver" e tambem pode ser
+# disparado pela aba Actions. Os instaladores saem no release "nserver".
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - nserver
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nserver-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: "nserver"
