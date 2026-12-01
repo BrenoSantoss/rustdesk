@@ -1,7 +1,7 @@
 // OMNIA: intranet da empresa.
 //
 // O servidor da empresa compartilha pastas pelo Windows (SMB). Este modulo
-// liga essas pastas como unidades (ex.: Documentos = A:, Fortes = F:):
+// liga essas pastas como unidades (ex.: Documentos = A:):
 //   - na rede da empresa: direto pelo IP local do servidor;
 //   - fora da empresa: por um tunel criptografado do proprio OMNIA ate o
 //     servidor (porta local 44445 -> porta 445 do servidor), sem Tailscale.
@@ -12,12 +12,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:flutter_hbb/omnia/intranet_state.dart';
+
+export 'package:flutter_hbb/omnia/intranet_state.dart';
 
 const String kOmniaServerId = 'omnia-server-id';
 const String kOmniaLanIp = 'omnia-server-lan-ip';
 const String kOmniaShares = 'omnia-shares';
 const String kOmniaAutoConnect = 'omnia-auto-connect';
-const String kOmniaDefaultShares = 'Documentos=A:;Fortes=F:';
 const int kOmniaTunnelPort = 44445;
 
 class Omnia {
@@ -28,12 +30,36 @@ class Omnia {
   static String get serverId => _opt(kOmniaServerId).replaceAll(' ', '');
   static String get lanIp => _opt(kOmniaLanIp);
   static bool get autoConnect => _opt(kOmniaAutoConnect) != 'N';
-  static String get sharesText {
-    final v = _opt(kOmniaShares);
-    return v.isEmpty ? kOmniaDefaultShares : v;
+  static String get sharesText => normalizeShares(_opt(kOmniaShares));
+
+  /// Letra da primeira pasta, por exemplo "A:".
+  static String get firstDrive {
+    final s = shares;
+    return s.isEmpty ? 'A:' : s.values.first;
   }
 
-  /// "Documentos=A:;Fortes=F:" -> {Documentos: A:, Fortes: F:}
+  /// Foto da situação da intranet para o cartão do servidor.
+  static Future<IntranetSnapshot> snapshot() async {
+    final configured = serverId.isNotEmpty && lanIp.isNotEmpty;
+    final onLan = configured && await isOnCompanyLan();
+    final tunnelOpen = configured &&
+        !onLan &&
+        await portOpen('127.0.0.1', kOmniaTunnelPort,
+            timeout: const Duration(milliseconds: 300));
+    final folderSupported = Platform.isWindows;
+    final folderMapped = folderSupported &&
+        await folderCheckWithTimeout(
+            Directory('$firstDrive\\').exists(), const Duration(seconds: 2));
+    return IntranetSnapshot(
+      configured: configured,
+      onLan: onLan,
+      tunnelOpen: tunnelOpen,
+      folderMapped: folderMapped,
+      folderSupported: folderSupported,
+    );
+  }
+
+  /// "Documentos=A:;Outra=O:" -> {Documentos: A:, Outra: O:}
   static Map<String, String> get shares {
     final map = <String, String>{};
     for (final item in sharesText.split(';')) {
@@ -252,7 +278,7 @@ class Omnia {
                 controller: sh,
                 decoration: const InputDecoration(
                     labelText: 'Pastas e letras',
-                    helperText: 'Formato: Documentos=A:;Fortes=F:'),
+                    helperText: 'Formato: Documentos=A:'),
               ),
             if (isWindows)
               CheckboxListTile(
