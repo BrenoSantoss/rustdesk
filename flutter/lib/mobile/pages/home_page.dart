@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/mobile/pages/server_page.dart';
 import 'package:flutter_hbb/mobile/pages/settings_page.dart';
+import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/web/settings_page.dart';
 import 'package:get/get.dart';
 import '../../common.dart';
@@ -72,39 +73,70 @@ class HomePageState extends State<HomePage> {
           }
           return false;
         },
-        child: Scaffold(
-          // backgroundColor: MyTheme.grayBg,
-          appBar: AppBar(
-            centerTitle: true,
-            title: appTitle(),
-            actions: _pages.elementAt(_selectedIndex).appBarActions,
-          ),
-          bottomNavigationBar: BottomNavigationBar(
-            key: navigationBarKey,
-            items: _pages
-                .map((page) =>
-                    BottomNavigationBarItem(icon: page.icon, label: page.title))
-                .toList(),
-            currentIndex: _selectedIndex,
-            type: BottomNavigationBarType.fixed,
-            selectedItemColor: MyTheme.accent, //
-            unselectedItemColor: MyTheme.darkGray,
-            onTap: (index) => setState(() {
-              // close chat overlay when go chat page
-              if (_selectedIndex != index) {
-                _selectedIndex = index;
-                if (isChatPageCurrentTab) {
-                  gFFI.chatModel.hideChatIconOverlay();
-                  gFFI.chatModel.hideChatWindowOverlay();
-                  gFFI.chatModel.mobileClearClientUnread(
-                      gFFI.chatModel.currentKey.connId);
-                }
-              }
-            }),
-          ),
-          body: _pages.elementAt(_selectedIndex),
-        ));
+        child: Builder(builder: (context) {
+          // OMNIA: no tablet (mais de 900 px de largura) o menu fica ao lado,
+          // como no Windows; no celular, a barra continua embaixo.
+          final p = OmniaPalette.of(context);
+          final wide = MediaQuery.of(context).size.width > 900;
+          final body = _pages.elementAt(_selectedIndex);
+          return Scaffold(
+            appBar: AppBar(
+              centerTitle: true,
+              title: appTitle(),
+              actions: _pages.elementAt(_selectedIndex).appBarActions,
+            ),
+            bottomNavigationBar: wide
+                ? null
+                : BottomNavigationBar(
+                    key: navigationBarKey,
+                    items: _pages
+                        .map((page) => BottomNavigationBarItem(
+                            icon: page.icon, label: page.title))
+                        .toList(),
+                    currentIndex: _selectedIndex,
+                    type: BottomNavigationBarType.fixed,
+                    selectedItemColor: p.primary,
+                    unselectedItemColor: p.muted,
+                    onTap: _select,
+                  ),
+            body: wide
+                ? Row(children: [
+                    NavigationRail(
+                      selectedIndex: _selectedIndex,
+                      onDestinationSelected: _select,
+                      labelType: NavigationRailLabelType.all,
+                      backgroundColor: p.rail,
+                      indicatorColor: p.railOn,
+                      selectedIconTheme: IconThemeData(color: p.primary),
+                      unselectedIconTheme: IconThemeData(color: p.muted),
+                      selectedLabelTextStyle: TextStyle(
+                          color: p.text, fontWeight: FontWeight.w600),
+                      unselectedLabelTextStyle: TextStyle(color: p.muted),
+                      destinations: _pages
+                          .map((page) => NavigationRailDestination(
+                              icon: page.icon, label: Text(page.title)))
+                          .toList(),
+                    ),
+                    VerticalDivider(width: 1, color: p.line),
+                    Expanded(child: body),
+                  ])
+                : body,
+          );
+        }));
   }
+
+  void _select(int index) => setState(() {
+        // close chat overlay when go chat page
+        if (_selectedIndex != index) {
+          _selectedIndex = index;
+          if (isChatPageCurrentTab) {
+            gFFI.chatModel.hideChatIconOverlay();
+            gFFI.chatModel.hideChatWindowOverlay();
+            gFFI.chatModel
+                .mobileClearClientUnread(gFFI.chatModel.currentKey.connId);
+          }
+        }
+      });
 
   Widget appTitle() {
     final currentUser = gFFI.chatModel.currentUser;

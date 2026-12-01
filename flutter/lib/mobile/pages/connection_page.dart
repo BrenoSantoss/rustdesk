@@ -9,7 +9,8 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
-import 'package:flutter_hbb/omnia/intranet.dart';
+import 'package:flutter_hbb/omnia/palette.dart';
+import 'package:flutter_hbb/omnia/server_card.dart';
 
 import '../../common.dart';
 import '../../common/widgets/peer_tab_page.dart';
@@ -23,11 +24,12 @@ import 'home_page.dart';
 class ConnectionPage extends StatefulWidget implements PageShape {
   ConnectionPage({Key? key, required this.appBarActions}) : super(key: key);
 
+  // OMNIA: a primeira aba é o Início, com o servidor em destaque.
   @override
-  final icon = const Icon(Icons.connected_tv);
+  final icon = const Icon(Icons.home_outlined);
 
   @override
-  final title = translate("Connection");
+  final title = 'Início';
 
   @override
   final List<Widget> appBarActions;
@@ -87,8 +89,14 @@ class _ConnectionPageState extends State<ConnectionPage> {
             delegate: SliverChildListDelegate([
           if (!bind.isCustomClient() && !isIOS)
             Obx(() => _buildUpdateUI(stateGlobal.updateUrl.value)),
+          const OmniaServerCard(compact: true).marginOnly(top: 8),
+          Text('Acessar outro computador',
+                  style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: OmniaPalette.of(context).text))
+              .marginOnly(top: 16, left: 4),
           _buildRemoteIDTextField(),
-          const OmniaIntranetCard(),
         ])),
         SliverFillRemaining(
           hasScrollBody: true,
@@ -140,11 +148,12 @@ class _ConnectionPageState extends State<ConnectionPage> {
             child: Container(
                 alignment: AlignmentDirectional.center,
                 width: double.infinity,
-                color: Colors.pinkAccent,
+                color: OmniaPalette.of(context).primary,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(translate('Download new version'),
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold))));
+                    style: TextStyle(
+                        color: OmniaPalette.of(context).onPrimary,
+                        fontWeight: FontWeight.bold))));
   }
 
   /// UI for the remote ID TextField.
