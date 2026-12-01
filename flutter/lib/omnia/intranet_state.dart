@@ -68,8 +68,12 @@ String normalizeShares(String stored) {
 }
 
 /// Uma checagem de pasta que demora demais conta como "não conectada".
-Future<bool> folderCheckWithTimeout(Future<bool> check, Duration limit) {
-  return check.timeout(limit, onTimeout: () => false);
+/// Confere a pasta com limite de tempo. Pelo túnel o Windows às vezes demora
+/// mais que o limite: aí vale a última situação conhecida ([previous]), para
+/// o cartão não piscar entre "conectada" e "não conectada".
+Future<bool> folderCheckWithTimeout(Future<bool> check, Duration limit,
+    {bool? previous}) {
+  return check.timeout(limit, onTimeout: () => previous ?? false);
 }
 
 IntranetView describeIntranet(IntranetSnapshot s) {

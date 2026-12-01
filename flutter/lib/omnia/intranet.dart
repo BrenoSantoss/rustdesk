@@ -25,6 +25,9 @@ const int kOmniaTunnelPort = 44445;
 class Omnia {
   static bool _autoConnectDone = false;
 
+  /// Última resposta da conferência da pasta (null = ainda não conferiu).
+  static bool? _lastFolderMapped;
+
   static String _opt(String key) => bind.mainGetLocalOption(key: key).trim();
 
   static String get serverId => _opt(kOmniaServerId).replaceAll(' ', '');
@@ -49,7 +52,9 @@ class Omnia {
     final folderSupported = Platform.isWindows;
     final folderMapped = folderSupported &&
         await folderCheckWithTimeout(
-            Directory('$firstDrive\\').exists(), const Duration(seconds: 2));
+            Directory('$firstDrive\\').exists(), const Duration(seconds: 2),
+            previous: _lastFolderMapped);
+    _lastFolderMapped = folderMapped;
     return IntranetSnapshot(
       configured: configured,
       onLan: onLan,

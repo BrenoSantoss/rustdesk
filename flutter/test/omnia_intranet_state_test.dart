@@ -96,4 +96,20 @@ void main() {
         never, const Duration(milliseconds: 50));
     expect(r, isFalse);
   });
+
+  test('timeout mantém a última situação conhecida (pasta lenta pelo túnel)',
+      () async {
+    final never = Completer<bool>().future;
+    final r = await folderCheckWithTimeout(
+        never, const Duration(milliseconds: 50),
+        previous: true);
+    expect(r, isTrue);
+  });
+
+  test('resposta real vale mais que a situação anterior', () async {
+    final r = await folderCheckWithTimeout(
+        Future.value(false), const Duration(seconds: 1),
+        previous: true);
+    expect(r, isFalse);
+  });
 }
