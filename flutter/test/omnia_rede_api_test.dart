@@ -45,7 +45,9 @@ void main() {
     expect(req.method, 'POST');
     expect(req.url.toString(), '$url/rest/v1/rpc/omnia_meu_estado');
     expect(req.headers['apikey'], anon);
-    expect(req.headers['Authorization'], 'Bearer $anon');
+    // A chave pública vai só no apikey: a nova (sb_publishable_...) não é
+    // JWT e não pode ir como Bearer.
+    expect(req.headers.containsKey('Authorization'), isFalse);
     expect(g.corpo, {'p_token': 't', 'p_rustdesk_id': '1'});
     expect(e.registrado, isFalse);
   });
@@ -139,13 +141,14 @@ void main() {
             .having((e) => e.status, 'status', 401)));
   });
 
-  test('criarRede chama a função com a chave anon', () async {
+  test('criarRede chama a função só com a chave pública', () async {
     g.responder = (_) => json({'rede_id': 'r1'});
     final id = await g.api().criarRede(
         token: 't', rustdeskId: '1', nomeRede: 'GS', usuario: 'breno', nome: 'Breno', senha: 'Omnia2026');
     expect(id, 'r1');
     expect(g.pedidos.single.url.toString(), '$url/functions/v1/omnia-admin');
-    expect(g.pedidos.single.headers['Authorization'], 'Bearer $anon');
+    expect(g.pedidos.single.headers['apikey'], anon);
+    expect(g.pedidos.single.headers.containsKey('Authorization'), isFalse);
     expect(g.corpo['acao'], 'criar_rede');
     expect(g.corpo['nome_rede'], 'GS');
   });

@@ -31,7 +31,9 @@ Cada arquivo termina numa tabela `omnia_conferencia`. **Todas as linhas precisam
 1. Em **Edge Functions**, clique em **Deploy a new function → Via Editor**.
 2. Nome: `omnia-admin`.
 3. Apague o exemplo, cole o conteúdo de `supabase/functions/omnia-admin/index.ts` e clique em **Deploy**.
-4. Nos detalhes da função, deixe **Verify JWT** ligado.
+4. Nos detalhes da função, **desligue Verify JWT** ("Enforce JWT verification").
+   - Por quê: o pedido de criar a rede vem do app só com a chave pública, e a chave nova do Supabase (`sb_publishable_...`) não é um JWT.
+   - Fica seguro assim: a própria função confere o login do master em toda ação de master, e criar a rede só funciona uma vez, com o computador já registrado.
 
 A função usa a chave de serviço que o próprio Supabase entrega a ela. Não precisa configurar segredo nenhum.
 
@@ -40,9 +42,9 @@ A função usa a chave de serviço que o próprio Supabase entrega a ela. Não p
 Em **Project Settings → API** (ou **Data API**), copie e mande no chat:
 
 - **Project URL**, algo como `https://abcd1234.supabase.co`;
-- a chave **anon public**.
+- a chave pública. Ela aparece como **Publishable key** (`sb_publishable_...`) ou, nos projetos com as chaves antigas, como **anon public**. Qualquer uma das duas serve.
 
-A chave `anon` é pública: ela vai dentro do app e não abre nada sozinha. **Não mande a `service_role`.**
+A chave pública vai dentro do app e não abre nada sozinha. **Não mande a `service_role` nem a `secret`.**
 
 ## Se der errado
 

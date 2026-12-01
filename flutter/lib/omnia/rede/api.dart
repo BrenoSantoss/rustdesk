@@ -63,9 +63,12 @@ class OmniaRedeApi {
   final Duration timeout;
   final http.Client _client;
 
+  /// A chave pública vai só no "apikey": a chave nova do Supabase
+  /// (sb_publishable_...) não é JWT e é recusada como Bearer. O Bearer só
+  /// leva o access token do master.
   Map<String, String> _cabecalhos(String bearer) => {
         'apikey': anonKey,
-        'Authorization': 'Bearer $bearer',
+        if (bearer != anonKey) 'Authorization': 'Bearer $bearer',
         'Content-Type': 'application/json',
       };
 
