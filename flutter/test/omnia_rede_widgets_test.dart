@@ -154,10 +154,10 @@ void main() {
       )));
       expect(find.text('Sem pessoa'), findsOneWidget);
       expect(find.text('Ana (ana)'), findsNothing); // inativa não aparece
-      await tester.tap(find.byType(DropdownButton<String?>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('João (joao)').last);
-      await tester.pumpAndSettle();
+      // A lista fica aberta: um clique escolhe, sem menu suspenso.
+      expect(find.text('João (joao)'), findsOneWidget);
+      await tester.tap(find.text('João (joao)'));
+      await tester.pump();
       await tester.tap(find.text('Enviar convite'));
       expect(membro, 'id-joao');
       expect(pastas, isFalse);
@@ -198,6 +198,61 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Enviar convite'));
       expect(pastas, isTrue);
+    });
+  });
+
+  group('EscolhaDeUsuario', () {
+    testWidgets('marca o atual e avisa a troca', (tester) async {
+      String? escolhido = 'x';
+      await tester.pumpWidget(host(EscolhaDeUsuario(
+          membros: membros, valor: 'id-joao', onMudar: (v) => escolhido = v)));
+      final radios = tester.widgetList<RadioListTile<String?>>(
+          find.byType(RadioListTile<String?>));
+      expect(radios.map((r) => r.value), [null, 'id-breno', 'id-joao']);
+      expect(radios.every((r) => r.groupValue == 'id-joao'), isTrue);
+      await tester.tap(find.text('Sem pessoa'));
+      expect(escolhido, isNull);
+    });
+  });
+
+  group('PastasServidorLista', () {
+    const pastas = PastasDaRede(
+        servidorId: '528128463',
+        servidorNome: 'SVC-SERVIDOR',
+        ipLan: '192.168.15.10',
+        pastas: ['Documentos', 'Fotos RH']);
+
+    testWidgets('lista as pastas e abre a clicada', (tester) async {
+      String? aberta;
+      await tester.pumpWidget(host(PastasServidorLista(
+          pastas: pastas, onAbrir: (p) => aberta = p)));
+      expect(find.text('Pastas compartilhadas por SVC-SERVIDOR'), findsOneWidget);
+      await tester.tap(find.text('Fotos RH'));
+      expect(aberta, 'Fotos RH');
+    });
+
+    testWidgets('sem servidor, sem pastas, buscando e erro', (tester) async {
+      await tester.pumpWidget(host(PastasServidorLista(pastas: null, onAbrir: (_) {})));
+      expect(find.textContaining('Nenhum computador da rede compartilha pastas'), findsOneWidget);
+      await tester.pumpWidget(host(PastasServidorLista(
+          pastas: const PastasDaRede(
+              servidorId: '1', servidorNome: 'SRV', ipLan: '', pastas: []),
+          onAbrir: (_) {})));
+      expect(find.textContaining('ainda não publicou'), findsOneWidget);
+      await tester.pumpWidget(host(PastasServidorLista(
+          pastas: null, carregando: true, onAbrir: (_) {})));
+      expect(find.text('Buscando as pastas...'), findsOneWidget);
+      await tester.pumpWidget(host(PastasServidorLista(
+          pastas: null, erro: 'Sem contato com o cadastro da rede.', onAbrir: (_) {})));
+      expect(find.text('Sem contato com o cadastro da rede.'), findsOneWidget);
+    });
+
+    testWidgets('título próprio no servidor', (tester) async {
+      await tester.pumpWidget(host(PastasServidorLista(
+          pastas: pastas,
+          titulo: 'Este computador compartilha as pastas da rede',
+          onAbrir: (_) {})));
+      expect(find.text('Este computador compartilha as pastas da rede'), findsOneWidget);
     });
   });
 

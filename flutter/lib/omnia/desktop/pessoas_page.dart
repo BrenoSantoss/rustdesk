@@ -204,6 +204,17 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
           style: TextStyle(fontSize: 12, color: p.muted)),
       menu: [
         _item('Renomear', () => abrirRenomear(d)),
+        _item('Trocar usuário', () => abrirTrocarUsuario(d)),
+        _item(
+            d.compartilhaPastas
+                ? 'Parar de compartilhar as pastas'
+                : 'Compartilhar as pastas da rede', () async {
+          await _feito(
+              _rede.definirCompartilha(d.id, !d.compartilhaPastas),
+              d.compartilhaPastas
+                  ? '${d.nomeMostrado} não compartilha mais as pastas'
+                  : '${d.nomeMostrado} agora compartilha as pastas');
+        }),
         _item('Remover da rede', () async {
           if (await confirmarNaRede('Remover ${d.nomeMostrado} da rede',
               'O computador sai da rede. Para voltar, convide de novo.', 'Remover')) {

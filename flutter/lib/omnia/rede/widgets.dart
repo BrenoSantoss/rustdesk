@@ -241,16 +241,11 @@ class _ConvidarFormularioState extends State<ConvidarFormulario> {
             style: TextStyle(color: p.muted)),
         const SizedBox(height: 12),
         Text('Entra como', style: TextStyle(fontSize: 12.5, color: p.muted)),
-        DropdownButton<String?>(
-          value: _membroId,
-          isExpanded: true,
-          onChanged: widget.ocupado ? null : (v) => setState(() => _membroId = v),
-          items: [
-            const DropdownMenuItem<String?>(value: null, child: Text('Sem pessoa')),
-            for (final m in ativos)
-              DropdownMenuItem<String?>(
-                  value: m.id, child: Text('${m.nome} (${m.usuario})')),
-          ],
+        EscolhaDeUsuario(
+          membros: ativos,
+          valor: _membroId,
+          habilitado: !widget.ocupado,
+          onMudar: (v) => setState(() => _membroId = v),
         ),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
@@ -287,6 +282,112 @@ class _ConvidarFormularioState extends State<ConvidarFormulario> {
           ),
         ]),
       ],
+    );
+  }
+}
+
+/// Lista sempre aberta para escolher com qual usuário um computador entra:
+/// "Sem pessoa" e os membros ativos. Um clique escolhe.
+class EscolhaDeUsuario extends StatelessWidget {
+  const EscolhaDeUsuario({
+    super.key,
+    required this.membros,
+    required this.valor,
+    required this.onMudar,
+    this.habilitado = true,
+  });
+
+  final List<Membro> membros;
+  final String? valor;
+  final ValueChanged<String?> onMudar;
+  final bool habilitado;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = OmniaPalette.of(context);
+    final ativos = membros.where((m) => m.ativo).toList();
+    Widget opcao(String? id, String texto) => RadioListTile<String?>(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+          value: id,
+          groupValue: valor,
+          onChanged: habilitado ? onMudar : null,
+          title: Text(texto, style: TextStyle(color: p.text)),
+        );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 240),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            opcao(null, 'Sem pessoa'),
+            for (final m in ativos) opcao(m.id, '${m.nome} (${m.usuario})'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pastas compartilhadas pelo servidor da rede. Um clique abre a pasta.
+class PastasServidorLista extends StatelessWidget {
+  const PastasServidorLista({
+    super.key,
+    required this.pastas,
+    required this.onAbrir,
+    this.carregando = false,
+    this.erro,
+    this.titulo,
+  });
+
+  final PastasDaRede? pastas;
+  final void Function(String pasta) onAbrir;
+  final bool carregando;
+  final String? erro;
+
+  /// Título no lugar de "Pastas compartilhadas por <servidor>".
+  final String? titulo;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = OmniaPalette.of(context);
+    final s = pastas;
+    Widget recado(String t, {Color? cor}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Text(t, style: TextStyle(color: cor ?? p.muted, height: 1.4)),
+        );
+    final filhos = <Widget>[];
+    if (carregando) {
+      filhos.add(recado('Buscando as pastas...'));
+    } else if (erro != null) {
+      filhos.add(recado(erro!, cor: p.off));
+    } else if (s == null) {
+      filhos.add(recado('Nenhum computador da rede compartilha pastas. '
+          'O master marca um em Pessoas e computadores.'));
+    } else {
+      filhos.add(Text(titulo ?? 'Pastas compartilhadas por ${s.servidorNome}',
+          style: TextStyle(
+              fontSize: 15, fontWeight: FontWeight.w600, color: p.text)));
+      if (s.pastas.isEmpty) {
+        filhos.add(recado('${s.servidorNome} ainda não publicou as pastas. '
+            'Abra o OMNIA nele e espere uns minutos.'));
+      }
+      for (final pasta in s.pastas) {
+        filhos.add(ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.folder_shared_outlined, color: p.primary),
+          title: Text(pasta, style: TextStyle(color: p.text)),
+          trailing: Icon(Icons.open_in_new, size: 18, color: p.muted),
+          onTap: () => onAbrir(pasta),
+        ));
+      }
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: filhos,
     );
   }
 }

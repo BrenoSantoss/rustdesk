@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/omnia/intranet.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/rede/controlador.dart';
 import 'package:flutter_hbb/omnia/rede/modelos.dart';
@@ -469,6 +470,117 @@ void abrirRenomear(DispositivoRede d) {
                 ajuda: 'Vazio volta ao nome do Windows',
                 enviar: (_) => salvar()),
             _erros(context, erros),
+          ],
+        ),
+      ),
+      actions: [
+        dialogButton('Cancelar', onPressed: () => close(), isOutline: true),
+        dialogButton('Salvar', onPressed: salvando ? null : salvar),
+      ],
+      onSubmit: salvar,
+      onCancel: () => close(),
+    );
+  });
+}
+
+/// "Arquivos do servidor": as pastas que o servidor da rede compartilha. Um
+/// clique abre a pasta no Explorador. No próprio servidor, mostra as dele.
+void abrirPastasDoServidor() {
+  final souServidor = _rede.estado?.compartilhaPastas == true;
+  var carregando = !souServidor;
+  var aberto = true;
+  var pediu = false;
+  String? erro;
+  gFFI.dialogManager.show((setState, close, context) {
+    void fechar() {
+      aberto = false;
+      close();
+    }
+
+    if (!souServidor && !pediu) {
+      pediu = true;
+      _rede.carregarPastas().then((msg) {
+        if (aberto) {
+          setState(() {
+            carregando = false;
+            erro = msg;
+          });
+        }
+      });
+    }
+    final pastas = souServidor
+        ? PastasDaRede(
+            servidorId: '',
+            servidorNome: 'Este computador',
+            ipLan: '',
+            pastas: _rede.minhasPastas)
+        : _rede.pastasDaRede;
+    return CustomAlertDialog(
+      title: const Text('Arquivos do servidor'),
+      content: SizedBox(
+        width: 420,
+        child: PastasServidorLista(
+          pastas: pastas,
+          carregando: carregando,
+          erro: erro,
+          titulo: souServidor
+              ? 'Este computador compartilha as pastas da rede'
+              : null,
+          onAbrir: (pasta) async {
+            final msg = await Omnia.abrirPasta(context, pasta,
+                ipLan: _rede.pastasDaRede?.ipLan ?? '',
+                souOServidor: souServidor);
+            if (msg != null && aberto) setState(() => erro = msg);
+          },
+        ),
+      ),
+      actions: [dialogButton('Fechar', onPressed: fechar)],
+      onCancel: fechar,
+    );
+  });
+}
+
+/// Master: troca quem usa um computador da rede.
+void abrirTrocarUsuario(DispositivoRede d) {
+  final painel = _rede.painel;
+  if (painel == null) return;
+  String? escolhido = d.membroId;
+  String? erro;
+  var salvando = false;
+  gFFI.dialogManager.show((setState, close, context) {
+    Future<void> salvar() async {
+      if (salvando) return;
+      setState(() {
+        salvando = true;
+        erro = null;
+      });
+      final msg = await _rede.definirUsuario(d.id, escolhido);
+      if (msg != null) {
+        setState(() {
+          salvando = false;
+          erro = msg;
+        });
+        return;
+      }
+      close();
+      showToast('Usuário trocado');
+    }
+
+    return CustomAlertDialog(
+      title: Text('Quem usa ${d.nomeMostrado}'),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            EscolhaDeUsuario(
+              membros: painel.membros,
+              valor: escolhido,
+              habilitado: !salvando,
+              onMudar: (v) => setState(() => escolhido = v),
+            ),
+            _erros(context, erro == null ? const [] : [erro!]),
           ],
         ),
       ),

@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/omnia/intranet_state.dart';
+import 'package:flutter_hbb/omnia/rede/regras.dart' show caminhoPasta;
 
 export 'package:flutter_hbb/omnia/intranet_state.dart';
 
@@ -176,18 +177,8 @@ class Omnia {
       if (id.isEmpty) {
         return 'Configure o ID do servidor (botão de engrenagem).';
       }
-      if (!await portOpen('127.0.0.1', kOmniaTunnelPort,
-          timeout: const Duration(milliseconds: 500))) {
-        await connect(context, id, isTcpTunneling: true);
-        var ok = false;
-        for (var i = 0; i < 40 && !ok; i++) {
-          await Future.delayed(const Duration(seconds: 1));
-          ok = await portOpen('127.0.0.1', kOmniaTunnelPort,
-              timeout: const Duration(milliseconds: 500));
-        }
-        if (!ok) {
-          return 'O túnel até o servidor não abriu. Confira se o servidor está ligado e com o OMNIA aberto.';
-        }
+      if (!await _garantirTunel(context, id)) {
+        return _kTunelNaoAbriu;
       }
       host = '127.0.0.1';
       extra.addAll(['/TCPPORT:$kOmniaTunnelPort', '/persistent:no']);
@@ -223,6 +214,78 @@ class Omnia {
     if (failed.isEmpty) return 'Pastas conectadas pela $via: ${done.join(', ')}';
     if (done.isEmpty) return 'Não conectou: ${failed.join(', ')}';
     return 'Conectadas: ${done.join(', ')}. Falharam: ${failed.join(', ')}';
+  }
+
+  static const String _kTunelNaoAbriu =
+      'O túnel até o servidor não abriu. Confira se o servidor está ligado e com o OMNIA aberto.';
+
+  /// Abre o túnel das pastas até o servidor, se ainda não estiver aberto.
+  static Future<bool> _garantirTunel(BuildContext context, String id) async {
+    if (await portOpen('127.0.0.1', kOmniaTunnelPort,
+        timeout: const Duration(milliseconds: 500))) {
+      return true;
+    }
+    if (!context.mounted) return false;
+    await connect(context, id, isTcpTunneling: true);
+    for (var i = 0; i < 40; i++) {
+      await Future.delayed(const Duration(seconds: 1));
+      if (await portOpen('127.0.0.1', kOmniaTunnelPort,
+          timeout: const Duration(milliseconds: 500))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Primeira letra de unidade livre, de Z: para trás até M:.
+  static Future<String?> _letraLivre() async {
+    final usadas = (await _run('net', ['use'])).stdout.toString().toUpperCase();
+    for (final c in 'ZYXWVUTSRQPONM'.split('')) {
+      final letra = '$c:';
+      if (usadas.contains(letra)) continue;
+      final existe = await folderCheckWithTimeout(
+          Directory('$letra\\').exists(), const Duration(seconds: 1),
+          previous: true);
+      if (!existe) return letra;
+    }
+    return null;
+  }
+
+  /// Abre no Explorador uma pasta compartilhada do servidor da rede.
+  /// Na empresa vai direto pelo IP; fora dela, pelo túnel, numa letra livre.
+  /// No próprio servidor, abre a pasta dele. Devolve null ou a mensagem.
+  static Future<String?> abrirPasta(BuildContext context, String pasta,
+      {String ipLan = '', bool souOServidor = false}) async {
+    if (!isWindows) {
+      return 'Abrir pelo Explorador só no Windows. No celular, use a aba Arquivos.';
+    }
+    if (souOServidor) {
+      await Process.start('explorer.exe', [caminhoPasta('localhost', pasta)]);
+      return null;
+    }
+    final ip = ipLan.isNotEmpty ? ipLan : lanIp;
+    if (ip.isNotEmpty && await portOpen(ip, 445)) {
+      await Process.start('explorer.exe', [caminhoPasta(ip, pasta)]);
+      return null;
+    }
+    final id = serverId;
+    if (id.isEmpty) return 'O servidor das pastas ainda não está configurado.';
+    if (!context.mounted) return null;
+    if (!await _garantirTunel(context, id)) return _kTunelNaoAbriu;
+    final letra = await _letraLivre();
+    if (letra == null) return 'Não há letra de unidade livre neste computador.';
+    final r = await _run('net', [
+      'use',
+      letra,
+      caminhoPasta('127.0.0.1', pasta),
+      '/TCPPORT:$kOmniaTunnelPort',
+      '/persistent:no'
+    ]);
+    if (r.exitCode != 0) {
+      return 'Não abriu "$pasta" pelo túnel (erro ${_errorCode(r)}).';
+    }
+    await Process.start('explorer.exe', ['$letra\\']);
+    return null;
   }
 
   static Future<String> disconnectFolders() async {

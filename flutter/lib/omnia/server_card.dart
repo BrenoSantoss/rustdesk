@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/omnia/intranet.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
+import 'package:flutter_hbb/omnia/rede/dialogos.dart';
+import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:flutter_hbb/omnia/widgets/status_ring.dart';
 
 class OmniaServerCard extends StatefulWidget {
@@ -26,9 +28,14 @@ class _OmniaServerCardState extends State<OmniaServerCard> {
   bool _busy = false;
   Timer? _timer;
 
+  void _mudouRede() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    OmniaRedeApp.rede.addListener(_mudouRede);
     _refresh();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _refresh());
     Omnia.maybeAutoConnect(context, (msg) {
@@ -39,8 +46,51 @@ class _OmniaServerCardState extends State<OmniaServerCard> {
 
   @override
   void dispose() {
+    OmniaRedeApp.rede.removeListener(_mudouRede);
     _timer?.cancel();
     super.dispose();
+  }
+
+  /// No próprio servidor das pastas: ele não conecta pasta em si mesmo.
+  Widget _cartaoDoServidor(OmniaPalette p) {
+    final pastas = OmniaRedeApp.rede.minhasPastas;
+    return Container(
+      padding: EdgeInsets.all(widget.compact ? 12 : 16),
+      decoration: BoxDecoration(
+        color: p.panel,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Servidor da empresa',
+              style: TextStyle(
+                  fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
+          const SizedBox(height: 4),
+          Row(children: [
+            Icon(Icons.check_circle, size: 18, color: p.ok),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('Este computador compartilha as pastas da rede',
+                  style: TextStyle(fontWeight: FontWeight.w500, color: p.ok)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Text(
+              pastas.isEmpty
+                  ? 'Nenhuma pasta compartilhada encontrada neste Windows.'
+                  : 'Pastas: ${pastas.join(', ')}',
+              style: TextStyle(fontSize: 12.5, color: p.muted)),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: abrirPastasDoServidor,
+            icon: const Icon(Icons.folder_shared_outlined, size: 18),
+            label: const Text('Abrir as pastas compartilhadas'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _refresh() async {
@@ -110,15 +160,13 @@ class _OmniaServerCardState extends State<OmniaServerCard> {
       case IntranetAction.none:
         break;
     }
+    // "Arquivos do servidor": no Windows, as pastas compartilhadas pelo
+    // servidor, abertas no Explorador; no celular, a transferência de arquivos.
     list.add(OutlinedButton.icon(
-      onPressed: guard(() => connect(context, Omnia.serverId)),
-      icon: const Icon(Icons.desktop_windows_outlined, size: 18),
-      label: const Text('Ver a tela do servidor'),
-    ));
-    list.add(OutlinedButton.icon(
-      onPressed:
-          guard(() => connect(context, Omnia.serverId, isFileTransfer: true)),
-      icon: const Icon(Icons.drive_folder_upload_outlined, size: 18),
+      onPressed: guard(isWindows
+          ? abrirPastasDoServidor
+          : () => connect(context, Omnia.serverId, isFileTransfer: true)),
+      icon: const Icon(Icons.folder_shared_outlined, size: 18),
       label: const Text('Arquivos do servidor'),
     ));
     return list;
@@ -127,6 +175,9 @@ class _OmniaServerCardState extends State<OmniaServerCard> {
   @override
   Widget build(BuildContext context) {
     final p = OmniaPalette.of(context);
+    if (isWindows && OmniaRedeApp.rede.estado?.compartilhaPastas == true) {
+      return _cartaoDoServidor(p);
+    }
     final v = _view;
     final compact = widget.compact;
     return Container(
@@ -188,6 +239,17 @@ class _OmniaServerCardState extends State<OmniaServerCard> {
                           child: Text(c.label,
                               style: TextStyle(fontSize: 12.5, color: p.muted)),
                         ),
+                      ]),
+                    ),
+                  if (v.primaryAction == IntranetAction.openFolder)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(children: [
+                        Icon(Icons.check_circle, size: 18, color: p.ok),
+                        const SizedBox(width: 6),
+                        Text('Pasta ${Omnia.firstDrive} conectada',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w600, color: p.ok)),
                       ]),
                     ),
                   const SizedBox(height: 10),
