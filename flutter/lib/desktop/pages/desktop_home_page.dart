@@ -16,6 +16,10 @@ import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/omnia/desktop/arquivos_page.dart';
+import 'package:flutter_hbb/omnia/desktop/inicio_page.dart';
+import 'package:flutter_hbb/omnia/palette.dart';
+import 'package:flutter_hbb/omnia/widgets/rail.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_hbb/utils/platform_channel.dart';
 import 'package:get/get.dart';
@@ -23,7 +27,6 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
-import '../widgets/button.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -55,19 +58,128 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   final GlobalKey _childKey = GlobalKey();
 
+  // OMNIA: página escolhida no menu lateral (Início, Computadores, Arquivos).
+  int _page = 0;
+
+  static const List<OmniaRailItem> _railItems = [
+    OmniaRailItem(Icons.home_outlined, 'Início'),
+    OmniaRailItem(Icons.computer_outlined, 'Computadores'),
+    OmniaRailItem(Icons.folder_outlined, 'Arquivos'),
+    OmniaRailItem(Icons.settings_outlined, 'Configurações'),
+  ];
+
+  void _onRail(int index) {
+    if (index == 3) {
+      DesktopTabPage.onAddSetting();
+      return;
+    }
+    setState(() => _page = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    if (isIncomingOnly) {
+      return _buildBlock(
+          child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [buildLeftPane(context)],
+      ));
+    }
     return _buildBlock(
-        child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        buildLeftPane(context),
-        if (!isIncomingOnly) const VerticalDivider(width: 1),
-        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
-      ],
-    ));
+      child: LayoutBuilder(builder: (context, constraints) {
+        final compact = constraints.maxWidth < 760;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OmniaRail(
+              items: _railItems,
+              selected: _page,
+              onSelect: _onRail,
+              compact: compact,
+              footer: compact ? null : _railFooter(context),
+            ),
+            Expanded(
+              child: Container(
+                color: OmniaPalette.of(context).bg,
+                child: IndexedStack(
+                  index: _page,
+                  children: [
+                    OmniaInicioPage(
+                        banner: Obx(() =>
+                            buildHelpCards(stateGlobal.updateUrl.value))),
+                    buildRightPane(context),
+                    const OmniaArquivosPage(),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  /// Pé do menu: situação do serviço, ID e senha de uso único.
+  Widget _railFooter(BuildContext context) {
+    final p = OmniaPalette.of(context);
+    return ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Consumer<ServerModel>(builder: (context, model, child) {
+        final showOneTime = model.approveMode != 'click' &&
+            model.verificationMethod != kUsePermanentPassword;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const OnlineStatusWidget(compact: true),
+            const SizedBox(height: 8),
+            Text('Este computador',
+                style: TextStyle(fontSize: 11.5, color: p.muted)),
+            InkWell(
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: model.serverId.text));
+                showToast(translate('Copied'));
+              },
+              child: Text(
+                model.serverId.text,
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: p.text,
+                    fontFeatures: const [FontFeature.tabularFigures()]),
+              ),
+            ),
+            if (showOneTime)
+              Row(children: [
+                Expanded(
+                  child: Text('Senha de uso único',
+                      style: TextStyle(fontSize: 12, color: p.muted)),
+                ),
+                InkWell(
+                  onTap: () {
+                    Clipboard.setData(
+                        ClipboardData(text: model.serverPasswd.text));
+                    showToast(translate('Copied'));
+                  },
+                  child: Text(model.serverPasswd.text,
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: p.text)),
+                ),
+                InkWell(
+                  onTap: () => bind.mainUpdateTemporaryPassword(),
+                  child: Tooltip(
+                    message: translate('Refresh Password'),
+                    child: Icon(Icons.refresh, size: 16, color: p.muted),
+                  ),
+                ).marginOnly(left: 4),
+              ]),
+          ],
+        );
+      }),
+    );
   }
 
   Widget _buildBlock({required Widget child}) {
@@ -80,11 +192,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final isOutgoingOnly = bind.isOutgoingOnly();
     final children = <Widget>[
       if (!isOutgoingOnly) buildPresetPasswordWarning(),
-      if (bind.isCustomClient())
-        Align(
-          alignment: Alignment.center,
-          child: loadPowered(context),
-        ),
       Align(
         alignment: Alignment.center,
         child: loadLogo(),
@@ -618,98 +725,72 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       }
     }
 
-    return Stack(
-      children: [
-        Container(
-          margin: EdgeInsets.fromLTRB(
-              0, marginTop, 0, bind.isIncomingOnly() ? marginTop : 0),
-          child: Container(
-              decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color.fromARGB(255, 226, 66, 188),
-                  Color.fromARGB(255, 244, 114, 124),
-                ],
-              )),
-              padding: EdgeInsets.all(20),
-              child: Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
+    // OMNIA: aviso discreto no estilo novo (antes era um cartão rosa).
+    final p = OmniaPalette.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: p.panel,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 3, color: p.gold),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: (title.isNotEmpty
-                          ? <Widget>[
-                              Center(
-                                  child: Text(
-                                translate(title),
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15),
-                              ).marginOnly(bottom: 6)),
-                            ]
-                          : <Widget>[]) +
-                      <Widget>[
-                        if (content.isNotEmpty)
-                          Text(
-                            translate(content),
-                            style: TextStyle(
-                                height: 1.5,
-                                color: Colors.white,
-                                fontWeight: FontWeight.normal,
-                                fontSize: 13),
-                          ).marginOnly(bottom: 20)
-                      ] +
-                      (btnText.isNotEmpty
-                          ? <Widget>[
-                              Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    FixedWidthButton(
-                                      width: 150,
-                                      padding: 8,
-                                      isOutline: true,
-                                      text: translate(btnText),
-                                      textColor: Colors.white,
-                                      borderColor: Colors.white,
-                                      textSize: 20,
-                                      radius: 10,
-                                      onTap: onPressed,
-                                    )
-                                  ])
-                            ]
-                          : <Widget>[]) +
-                      (help != null
-                          ? <Widget>[
-                              Center(
-                                  child: InkWell(
-                                      onTap: () async =>
-                                          await launchUrl(Uri.parse(link!)),
-                                      child: Text(
-                                        translate(help),
-                                        style: TextStyle(
-                                            decoration:
-                                                TextDecoration.underline,
-                                            color: Colors.white,
-                                            fontSize: 12),
-                                      )).marginOnly(top: 6)),
-                            ]
-                          : <Widget>[]))),
-        ),
-        if (closeButton != null && closeButton == true)
-          Positioned(
-            top: 18,
-            right: 0,
-            child: IconButton(
-              icon: Icon(
-                Icons.close,
-                color: Colors.white,
-                size: 20,
+                  children: [
+                    if (title.isNotEmpty)
+                      Text(translate(title),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                  color: p.text))
+                          .marginOnly(bottom: 4),
+                    if (content.isNotEmpty)
+                      Text(translate(content),
+                          style: TextStyle(
+                              height: 1.45, fontSize: 13, color: p.muted)),
+                    if (btnText.isNotEmpty || help != null)
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (btnText.isNotEmpty)
+                            ElevatedButton(
+                              onPressed: onPressed,
+                              child: Text(translate(btnText)),
+                            ),
+                          if (help != null)
+                            TextButton(
+                              onPressed: () async =>
+                                  await launchUrl(Uri.parse(link!)),
+                              child: Text(translate(help)),
+                            ),
+                        ],
+                      ).marginOnly(top: 10),
+                  ],
+                ),
               ),
-              onPressed: closeCard,
             ),
-          ),
-      ],
+            if (closeButton != null && closeButton == true)
+              Align(
+                alignment: Alignment.topCenter,
+                child: IconButton(
+                  icon: Icon(Icons.close, color: p.muted, size: 18),
+                  onPressed: closeCard,
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
