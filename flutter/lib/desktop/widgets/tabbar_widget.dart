@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide TabBarTheme;
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/desktop/pages/remote_page.dart';
 import 'package:flutter_hbb/desktop/pages/view_camera_page.dart';
 import 'package:flutter_hbb/main.dart';
@@ -1468,29 +1469,30 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       required this.closeHoverColor,
       required this.selectedTabBackgroundColor});
 
-  static const light = TabbarTheme(
-      selectedTabIconColor: MyTheme.accent,
-      unSelectedTabIconColor: Color.fromARGB(255, 162, 203, 241),
-      selectedTextColor: Colors.black,
-      unSelectedTextColor: Color.fromARGB(255, 112, 112, 112),
-      selectedIconColor: Color.fromARGB(255, 26, 26, 26),
-      unSelectedIconColor: Color.fromARGB(255, 96, 96, 96),
-      dividerColor: Color.fromARGB(255, 238, 238, 238),
-      hoverColor: Colors.white54,
+  // OMNIA: cores das abas pela paleta (clara 4, escura 3).
+  static final light = TabbarTheme(
+      selectedTabIconColor: OmniaPalette.light.primary,
+      unSelectedTabIconColor: OmniaPalette.light.muted,
+      selectedTextColor: OmniaPalette.light.text,
+      unSelectedTextColor: OmniaPalette.light.muted,
+      selectedIconColor: OmniaPalette.light.text,
+      unSelectedIconColor: OmniaPalette.light.muted,
+      dividerColor: OmniaPalette.light.line,
+      hoverColor: OmniaPalette.light.railOn,
       closeHoverColor: Colors.white,
-      selectedTabBackgroundColor: Colors.white54);
+      selectedTabBackgroundColor: OmniaPalette.light.panel);
 
-  static const dark = TabbarTheme(
-      selectedTabIconColor: MyTheme.accent,
-      unSelectedTabIconColor: Color.fromARGB(255, 30, 65, 98),
-      selectedTextColor: Colors.white,
-      unSelectedTextColor: Color.fromARGB(255, 192, 192, 192),
-      selectedIconColor: Color.fromARGB(255, 192, 192, 192),
-      unSelectedIconColor: Color.fromARGB(255, 255, 255, 255),
-      dividerColor: Color.fromARGB(255, 64, 64, 64),
-      hoverColor: Colors.black26,
+  static final dark = TabbarTheme(
+      selectedTabIconColor: OmniaPalette.dark.primary,
+      unSelectedTabIconColor: OmniaPalette.dark.muted,
+      selectedTextColor: OmniaPalette.dark.text,
+      unSelectedTextColor: OmniaPalette.dark.muted,
+      selectedIconColor: OmniaPalette.dark.text,
+      unSelectedIconColor: OmniaPalette.dark.muted,
+      dividerColor: OmniaPalette.dark.line,
+      hoverColor: OmniaPalette.dark.railOn,
       closeHoverColor: Colors.black,
-      selectedTabBackgroundColor: Colors.black26);
+      selectedTabBackgroundColor: OmniaPalette.dark.panel);
 
   @override
   ThemeExtension<TabbarTheme> copyWith({

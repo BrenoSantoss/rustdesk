@@ -40,6 +40,7 @@ import 'desktop/pages/view_camera_page.dart' as desktop_view_camera;
 import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
 import 'models/model.dart';
 import 'models/platform_model.dart';
+import 'package:flutter_hbb/omnia/palette.dart';
 
 import 'package:flutter_hbb/native/win32.dart'
     if (dart.library.html) 'package:flutter_hbb/web/win32.dart';
@@ -167,10 +168,10 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
   final Color? divider;
 
   static final light = ColorThemeExtension(
-    border: Color(0xFFCCCCCC),
-    border2: Color(0xFFBBBBBB),
+    border: OmniaPalette.light.line,
+    border2: OmniaPalette.light.line,
     border3: Colors.black26,
-    highlight: Color(0xFFE5E5E5),
+    highlight: OmniaPalette.light.railOn,
     drag_indicator: Colors.grey[800],
     shadow: Colors.black,
     errorBannerBg: Color(0xFFFDEEEB),
@@ -181,10 +182,10 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
   );
 
   static final dark = ColorThemeExtension(
-    border: Color(0xFF555555),
-    border2: Color(0xFFE5E5E5),
+    border: OmniaPalette.dark.line,
+    border2: OmniaPalette.dark.line,
     border3: Colors.white24,
-    highlight: Color(0xFF3F3F3F),
+    highlight: OmniaPalette.dark.railOn,
     drag_indicator: Colors.grey,
     shadow: Colors.grey,
     errorBannerBg: Color(0xFF470F2D),
@@ -250,8 +251,8 @@ class MyTheme {
 
   static const Color grayBg = Color(0xFFEFEFF2);
   static const Color accent = Color(0xFF0B1F3A);
-  static const Color accent50 = Color(0x770071FF);
-  static const Color accent80 = Color(0xAA0071FF);
+  static const Color accent50 = Color(0x770B1F3A);
+  static const Color accent80 = Color(0xAA0B1F3A);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
   static const Color idColor = Color(0xFF00B6F0);
@@ -373,9 +374,10 @@ class MyTheme {
     // https://stackoverflow.com/questions/77537315/after-upgrading-to-flutter-3-16-the-app-bar-background-color-button-size-and
     useMaterial3: false,
     brightness: Brightness.light,
-    hoverColor: Color.fromARGB(255, 224, 224, 224),
-    scaffoldBackgroundColor: Colors.white,
-    dialogBackgroundColor: Colors.white,
+    fontFamily: kOmniaFont,
+    hoverColor: OmniaPalette.light.railOn,
+    scaffoldBackgroundColor: OmniaPalette.light.bg,
+    dialogBackgroundColor: OmniaPalette.light.panel,
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
     ),
@@ -392,23 +394,29 @@ class MyTheme {
     scrollbarTheme: scrollbarTheme,
     inputDecorationTheme: isDesktop
         ? InputDecorationTheme(
-            fillColor: grayBg,
+            fillColor: OmniaPalette.light.panel,
             filled: true,
             isDense: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: OmniaPalette.light.line),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: OmniaPalette.light.line),
             ),
           )
         : null,
-    textTheme: const TextTheme(
-        titleLarge: TextStyle(fontSize: 19, color: Colors.black87),
-        titleSmall: TextStyle(fontSize: 14, color: Colors.black87),
-        bodySmall: TextStyle(fontSize: 12, color: Colors.black87, height: 1.25),
-        bodyMedium:
-            TextStyle(fontSize: 14, color: Colors.black87, height: 1.25),
+    textTheme: TextTheme(
+        titleLarge: TextStyle(fontSize: 19, color: OmniaPalette.light.text),
+        titleSmall: TextStyle(fontSize: 14, color: OmniaPalette.light.text),
+        bodySmall: TextStyle(
+            fontSize: 12, color: OmniaPalette.light.text, height: 1.25),
+        bodyMedium: TextStyle(
+            fontSize: 14, color: OmniaPalette.light.text, height: 1.25),
         labelLarge: TextStyle(fontSize: 16.0, color: MyTheme.accent80)),
-    cardColor: grayBg,
-    hintColor: Color(0xFFAAAAAA),
+    cardColor: OmniaPalette.light.panel2,
+    hintColor: OmniaPalette.light.muted,
     visualDensity: VisualDensity.adaptivePlatformDensity,
     tabBarTheme: const TabBarTheme(
       labelColor: Colors.black87,
@@ -429,7 +437,8 @@ class MyTheme {
         : mobileTextButtonTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: MyTheme.accent,
+        backgroundColor: OmniaPalette.light.primary,
+        foregroundColor: OmniaPalette.light.onPrimary,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
         ),
@@ -437,8 +446,9 @@ class MyTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: grayBg,
-        foregroundColor: Colors.black87,
+        backgroundColor: OmniaPalette.light.panel,
+        foregroundColor: OmniaPalette.light.text,
+        side: BorderSide(color: OmniaPalette.light.line),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
         ),
@@ -452,7 +462,9 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+        primary: OmniaPalette.light.primary,
+        secondary: OmniaPalette.light.gold,
+        background: OmniaPalette.light.rail),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -471,9 +483,10 @@ class MyTheme {
   static ThemeData darkTheme = ThemeData(
     useMaterial3: false,
     brightness: Brightness.dark,
-    hoverColor: Color.fromARGB(255, 45, 46, 53),
-    scaffoldBackgroundColor: Color(0xFF18191E),
-    dialogBackgroundColor: Color(0xFF18191E),
+    fontFamily: kOmniaFont,
+    hoverColor: OmniaPalette.dark.railOn,
+    scaffoldBackgroundColor: OmniaPalette.dark.bg,
+    dialogBackgroundColor: OmniaPalette.dark.panel,
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
     ),
@@ -483,33 +496,41 @@ class MyTheme {
         borderRadius: BorderRadius.circular(18.0),
         side: BorderSide(
           width: 1,
-          color: Color(0xFF24252B),
+          color: OmniaPalette.dark.line,
         ),
       ),
     ),
     scrollbarTheme: scrollbarThemeDark,
     inputDecorationTheme: (isDesktop || isWebDesktop)
         ? InputDecorationTheme(
-            fillColor: Color(0xFF24252B),
+            fillColor: OmniaPalette.dark.panel2,
             filled: true,
             isDense: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: OmniaPalette.dark.line),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: OmniaPalette.dark.line),
             ),
           )
         : null,
-    textTheme: const TextTheme(
-      titleLarge: TextStyle(fontSize: 19),
-      titleSmall: TextStyle(fontSize: 14),
-      bodySmall: TextStyle(fontSize: 12, height: 1.25),
-      bodyMedium: TextStyle(fontSize: 14, height: 1.25),
+    textTheme: TextTheme(
+      titleLarge: TextStyle(fontSize: 19, color: OmniaPalette.dark.text),
+      titleSmall: TextStyle(fontSize: 14, color: OmniaPalette.dark.text),
+      bodySmall: TextStyle(
+          fontSize: 12, height: 1.25, color: OmniaPalette.dark.text),
+      bodyMedium: TextStyle(
+          fontSize: 14, height: 1.25, color: OmniaPalette.dark.text),
       labelLarge: TextStyle(
         fontSize: 16.0,
         fontWeight: FontWeight.bold,
-        color: accent80,
+        color: OmniaPalette.dark.gold,
       ),
     ),
-    cardColor: Color(0xFF24252B),
+    cardColor: OmniaPalette.dark.panel2,
+    hintColor: OmniaPalette.dark.muted,
     visualDensity: VisualDensity.adaptivePlatformDensity,
     tabBarTheme: const TabBarTheme(
       labelColor: Colors.white70,
@@ -532,8 +553,8 @@ class MyTheme {
         : mobileTextButtonTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: MyTheme.accent,
-        foregroundColor: Colors.white,
+        backgroundColor: OmniaPalette.dark.primary,
+        foregroundColor: OmniaPalette.dark.onPrimary,
         disabledForegroundColor: Colors.white70,
         disabledBackgroundColor: Colors.white10,
         shape: RoundedRectangleBorder(
@@ -543,10 +564,10 @@ class MyTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: Color(0xFF24252B),
-        side: BorderSide(color: Colors.white12, width: 0.5),
+        backgroundColor: OmniaPalette.dark.panel,
+        side: BorderSide(color: OmniaPalette.dark.line),
         disabledForegroundColor: Colors.white70,
-        foregroundColor: Colors.white70,
+        foregroundColor: OmniaPalette.dark.text,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
         ),
@@ -560,9 +581,9 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
-      secondary: accent,
-      background: Color(0xFF24252B),
+      primary: OmniaPalette.dark.primary,
+      secondary: OmniaPalette.dark.gold,
+      background: OmniaPalette.dark.rail,
     ),
     popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
@@ -577,15 +598,17 @@ class MyTheme {
   );
 
   static ThemeMode getThemeModePreference() {
-    return themeModeFromString(bind.mainGetLocalOption(key: kCommConfKeyTheme));
+    // OMNIA: quem nunca escolheu fica no tema claro.
+    return themeModeFromStored(
+        bind.mainGetLocalOption(key: kCommConfKeyTheme));
   }
 
   static Future<void> changeDarkMode(ThemeMode mode) async {
     Get.changeThemeMode(mode);
     if (desktopType == DesktopType.main || isAndroid || isIOS || isWeb) {
       if (mode == ThemeMode.system) {
-        await bind.mainSetLocalOption(
-            key: kCommConfKeyTheme, value: defaultOptionTheme);
+        // OMNIA: grava 'system' de verdade, para não confundir com "nunca escolheu".
+        await bind.mainSetLocalOption(key: kCommConfKeyTheme, value: 'system');
       } else {
         await bind.mainSetLocalOption(
             key: kCommConfKeyTheme, value: mode.toShortString());
