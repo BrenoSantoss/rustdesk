@@ -4,5 +4,6 @@
 // A chave "anon" é pública por desenho (as tabelas não abrem pela API; só
 // as funções). A chave de serviço nunca vem para cá.
 
-const String kOmniaSupabaseUrl = '';
-const String kOmniaSupabaseAnonKey = '';
+const String kOmniaSupabaseUrl = 'https://ixetqprgpaubzlgpvgvh.supabase.co';
+const String kOmniaSupabaseAnonKey =
+    'sb_publishable_IQvyfKTy9HTeLcseIz-4MA_znoIF-vx';
