@@ -271,7 +271,8 @@ O SQL fica versionado em `supabase/omnia/NN-*.sql` no repositório. O Breno cola
   - Os tokens ficam em `MyTheme` (`flutter/lib/common.dart`) e são, na paleta 4:
     - fundo `#F5F7FA`, painéis `#FFFFFF` e linhas `#E1E6EE`;
     - marinho `#0B1F3A`, dourado `#C9A227` e texto de apoio `#5E6B7E`;
-    - verde `#1C8A4C`, cinza de desligado `#A4AFBD` e âmbar `#9A6A00`.
+    - verde `#17803F`, cinza de desligado `#A4AFBD` e âmbar `#9A6A00`.
+  - O verde das prévias era `#1C8A4C`. Ele foi escurecido para `#17803F` porque, sobre branco, ficava com contraste de 4,39, abaixo do mínimo de 4,5 para texto.
   - A fonte é a IBM Plex Sans (licença OFL), embutida como asset, para não depender de baixar pela internet. Os números usam algarismos tabulares.
 - **Windows:**
   - `DesktopHomePage` vira o menu lateral com estes itens:
