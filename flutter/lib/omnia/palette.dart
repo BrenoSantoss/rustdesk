@@ -1,8 +1,8 @@
 // OMNIA: cores da interface.
 //
-// Paleta 4 (clara, marinho e dourado) é o tema padrão; a paleta 3
-// (marinho e dourado escuro) é o tema escuro. Os valores vêm do projeto
-// docs/superpowers/specs/2026-11-30-omnia-rede-e-interface-design.md.
+// Paleta A, "azul institucional" (escolhida em 01/12/2026): menu lateral
+// azul-marinho escuro, conteúdo claro e botões azuis. O tema escuro segue a
+// mesma ideia com fundos mais escuros.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/omnia/intranet_state.dart';
@@ -14,6 +14,10 @@ class OmniaPalette {
     required this.bg,
     required this.rail,
     required this.railOn,
+    required this.railText,
+    required this.railTextOn,
+    required this.railAccent,
+    required this.railLine,
     required this.panel,
     required this.panel2,
     required this.line,
@@ -21,8 +25,6 @@ class OmniaPalette {
     required this.muted,
     required this.primary,
     required this.onPrimary,
-    required this.gold,
-    required this.driveText,
     required this.ok,
     required this.okSoft,
     required this.warn,
@@ -31,9 +33,27 @@ class OmniaPalette {
     required this.idle,
   });
 
+  /// Fundo da área de conteúdo.
   final Color bg;
+
+  /// Menu lateral (escuro nos dois temas).
   final Color rail;
+
+  /// Fundo do item ativo do menu.
   final Color railOn;
+
+  /// Texto e ícones do menu.
+  final Color railText;
+
+  /// Texto e ícone do item ativo do menu.
+  final Color railTextOn;
+
+  /// Marca do item ativo e selos do menu.
+  final Color railAccent;
+
+  /// Divisórias dentro do menu.
+  final Color railLine;
+
   final Color panel;
   final Color panel2;
   final Color line;
@@ -41,8 +61,6 @@ class OmniaPalette {
   final Color muted;
   final Color primary;
   final Color onPrimary;
-  final Color gold;
-  final Color driveText;
   final Color ok;
   final Color okSoft;
   final Color warn;
@@ -51,18 +69,20 @@ class OmniaPalette {
   final Color idle;
 
   static const OmniaPalette light = OmniaPalette(
-    bg: Color(0xFFF5F7FA),
-    rail: Color(0xFFFFFFFF),
-    railOn: Color(0xFFEEF2F7),
+    bg: Color(0xFFF4F6FA),
+    rail: Color(0xFF13233D),
+    railOn: Color(0xFF22385C),
+    railText: Color(0xFFB9C4D6),
+    railTextOn: Color(0xFFFFFFFF),
+    railAccent: Color(0xFF4F8CFF),
+    railLine: Color(0xFF22385C),
     panel: Color(0xFFFFFFFF),
-    panel2: Color(0xFFF3F5F9),
-    line: Color(0xFFE1E6EE),
-    text: Color(0xFF0B1F3A),
-    muted: Color(0xFF5E6B7E),
-    primary: Color(0xFF0B1F3A),
+    panel2: Color(0xFFF1F4F8),
+    line: Color(0xFFE2E7EF),
+    text: Color(0xFF101828),
+    muted: Color(0xFF5B667A),
+    primary: Color(0xFF1F5BD8),
     onPrimary: Color(0xFFFFFFFF),
-    gold: Color(0xFFC9A227),
-    driveText: Color(0xFFE0BD4F),
     ok: Color(0xFF17803F),
     okSoft: Color(0xFFE3F3EA),
     warn: Color(0xFF9A6A00),
@@ -72,18 +92,20 @@ class OmniaPalette {
   );
 
   static const OmniaPalette dark = OmniaPalette(
-    bg: Color(0xFF0E1A2B),
-    rail: Color(0xFF0A1422),
-    railOn: Color(0xFF16263D),
-    panel: Color(0xFF132338),
-    panel2: Color(0xFF1A2D46),
-    line: Color(0xFF243A57),
-    text: Color(0xFFE7ECF3),
-    muted: Color(0xFF8D9CB3),
-    primary: Color(0xFFC9A227),
-    onPrimary: Color(0xFF0B1F3A),
-    gold: Color(0xFFC9A227),
-    driveText: Color(0xFFD9B64A),
+    bg: Color(0xFF0D1522),
+    rail: Color(0xFF0A111C),
+    railOn: Color(0xFF1A2A44),
+    railText: Color(0xFF93A1B8),
+    railTextOn: Color(0xFFFFFFFF),
+    railAccent: Color(0xFF4F8CFF),
+    railLine: Color(0xFF1A2A44),
+    panel: Color(0xFF131D2D),
+    panel2: Color(0xFF1A2638),
+    line: Color(0xFF243349),
+    text: Color(0xFFE6EBF2),
+    muted: Color(0xFF93A1B8),
+    primary: Color(0xFF2F6BDB),
+    onPrimary: Color(0xFFFFFFFF),
     ok: Color(0xFF3CC47F),
     okSoft: Color(0xFF15352A),
     warn: Color(0xFFF2B33D),

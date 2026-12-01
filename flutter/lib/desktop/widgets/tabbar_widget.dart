@@ -1469,7 +1469,7 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       required this.closeHoverColor,
       required this.selectedTabBackgroundColor});
 
-  // OMNIA: cores das abas pela paleta (clara 4, escura 3).
+  // OMNIA: cores das abas pela paleta A (azul institucional).
   static final light = TabbarTheme(
       selectedTabIconColor: OmniaPalette.light.primary,
       unSelectedTabIconColor: OmniaPalette.light.muted,
@@ -1478,7 +1478,7 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       selectedIconColor: OmniaPalette.light.text,
       unSelectedIconColor: OmniaPalette.light.muted,
       dividerColor: OmniaPalette.light.line,
-      hoverColor: OmniaPalette.light.railOn,
+      hoverColor: OmniaPalette.light.panel2,
       closeHoverColor: Colors.white,
       selectedTabBackgroundColor: OmniaPalette.light.panel);
 
@@ -1490,7 +1490,7 @@ class TabbarTheme extends ThemeExtension<TabbarTheme> {
       selectedIconColor: OmniaPalette.dark.text,
       unSelectedIconColor: OmniaPalette.dark.muted,
       dividerColor: OmniaPalette.dark.line,
-      hoverColor: OmniaPalette.dark.railOn,
+      hoverColor: OmniaPalette.dark.panel2,
       closeHoverColor: Colors.black,
       selectedTabBackgroundColor: OmniaPalette.dark.panel);
 

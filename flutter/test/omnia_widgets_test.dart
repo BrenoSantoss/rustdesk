@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/omnia/intranet_state.dart';
+import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/widgets/rail.dart';
 import 'package:flutter_hbb/omnia/widgets/status_ring.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +50,39 @@ void main() {
           compact: true, items: items, selected: 0, onSelect: (_) {}),
     )));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rail: texto do rodapé sem cor própria fica claro no menu escuro',
+      (tester) async {
+    await tester.pumpWidget(host(SizedBox(
+      width: 196,
+      height: 400,
+      child: OmniaRail(
+          items: items,
+          selected: 0,
+          onSelect: (_) {},
+          footer: const Text('Este computador')),
+    )));
+    final rich = tester.widget<RichText>(find.descendant(
+        of: find.text('Este computador'), matching: find.byType(RichText)));
+    expect(rich.text.style?.color, OmniaPalette.light.railText);
+  });
+
+  testWidgets('rail: item ativo em branco, os outros em cinza-claro',
+      (tester) async {
+    await tester.pumpWidget(host(SizedBox(
+      width: 196,
+      height: 400,
+      child: OmniaRail(items: items, selected: 0, onSelect: (_) {}),
+    )));
+    Color? colorOf(String label) => tester
+        .widget<RichText>(find.descendant(
+            of: find.text(label), matching: find.byType(RichText)))
+        .text
+        .style
+        ?.color;
+    expect(colorOf('Início'), OmniaPalette.light.railTextOn);
+    expect(colorOf('Arquivos'), OmniaPalette.light.railText);
   });
 
   testWidgets('rail chama onSelect', (tester) async {

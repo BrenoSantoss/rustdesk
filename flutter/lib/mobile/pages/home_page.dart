@@ -107,11 +107,11 @@ class HomePageState extends State<HomePage> {
                       labelType: NavigationRailLabelType.all,
                       backgroundColor: p.rail,
                       indicatorColor: p.railOn,
-                      selectedIconTheme: IconThemeData(color: p.primary),
-                      unselectedIconTheme: IconThemeData(color: p.muted),
+                      selectedIconTheme: IconThemeData(color: p.railTextOn),
+                      unselectedIconTheme: IconThemeData(color: p.railText),
                       selectedLabelTextStyle: TextStyle(
-                          color: p.text, fontWeight: FontWeight.w600),
-                      unselectedLabelTextStyle: TextStyle(color: p.muted),
+                          color: p.railTextOn, fontWeight: FontWeight.w600),
+                      unselectedLabelTextStyle: TextStyle(color: p.railText),
                       destinations: _pages
                           .map((page) => NavigationRailDestination(
                               icon: page.icon, label: Text(page.title)))

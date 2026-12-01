@@ -171,7 +171,7 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
     border: OmniaPalette.light.line,
     border2: OmniaPalette.light.line,
     border3: Colors.black26,
-    highlight: OmniaPalette.light.railOn,
+    highlight: OmniaPalette.light.panel2,
     drag_indicator: Colors.grey[800],
     shadow: Colors.black,
     errorBannerBg: Color(0xFFFDEEEB),
@@ -185,7 +185,7 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
     border: OmniaPalette.dark.line,
     border2: OmniaPalette.dark.line,
     border3: Colors.white24,
-    highlight: OmniaPalette.dark.railOn,
+    highlight: OmniaPalette.dark.panel2,
     drag_indicator: Colors.grey,
     shadow: Colors.grey,
     errorBannerBg: Color(0xFF470F2D),
@@ -250,16 +250,17 @@ class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFF0B1F3A);
-  static const Color accent50 = Color(0x770B1F3A);
-  static const Color accent80 = Color(0xAA0B1F3A);
+  // OMNIA: azul da paleta A (= OmniaPalette.light.primary).
+  static const Color accent = Color(0xFF1F5BD8);
+  static const Color accent50 = Color(0x771F5BD8);
+  static const Color accent80 = Color(0xAA1F5BD8);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
   static const Color idColor = Color(0xFF00B6F0);
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
   static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF0B1F3A);
+  static const Color button = Color(0xFF1F5BD8);
   static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile
@@ -375,7 +376,7 @@ class MyTheme {
     useMaterial3: false,
     brightness: Brightness.light,
     fontFamily: kOmniaFont,
-    hoverColor: OmniaPalette.light.railOn,
+    hoverColor: OmniaPalette.light.panel2,
     scaffoldBackgroundColor: OmniaPalette.light.bg,
     dialogBackgroundColor: OmniaPalette.light.panel,
     appBarTheme: AppBarTheme(
@@ -463,8 +464,8 @@ class MyTheme {
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
         primary: OmniaPalette.light.primary,
-        secondary: OmniaPalette.light.gold,
-        background: OmniaPalette.light.rail),
+        secondary: OmniaPalette.light.primary,
+        background: OmniaPalette.light.panel),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -484,7 +485,7 @@ class MyTheme {
     useMaterial3: false,
     brightness: Brightness.dark,
     fontFamily: kOmniaFont,
-    hoverColor: OmniaPalette.dark.railOn,
+    hoverColor: OmniaPalette.dark.panel2,
     scaffoldBackgroundColor: OmniaPalette.dark.bg,
     dialogBackgroundColor: OmniaPalette.dark.panel,
     appBarTheme: AppBarTheme(
@@ -526,7 +527,7 @@ class MyTheme {
       labelLarge: TextStyle(
         fontSize: 16.0,
         fontWeight: FontWeight.bold,
-        color: OmniaPalette.dark.gold,
+        color: OmniaPalette.dark.railAccent,
       ),
     ),
     cardColor: OmniaPalette.dark.panel2,
@@ -582,7 +583,7 @@ class MyTheme {
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
       primary: OmniaPalette.dark.primary,
-      secondary: OmniaPalette.dark.gold,
+      secondary: OmniaPalette.dark.primary,
       background: OmniaPalette.dark.rail,
     ),
     popupMenuTheme: PopupMenuThemeData(

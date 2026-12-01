@@ -16,6 +16,7 @@ import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/omnia/access_password.dart';
 import 'package:flutter_hbb/omnia/desktop/arquivos_page.dart';
 import 'package:flutter_hbb/omnia/desktop/inicio_page.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
@@ -121,7 +122,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     );
   }
 
-  /// Pé do menu: situação do serviço, ID e senha de uso único.
+  /// Pé do menu: situação do serviço, ID, senha de uso único e a senha de
+  /// acesso (que libera tudo sem janela de aceite).
   Widget _railFooter(BuildContext context) {
     final p = OmniaPalette.of(context);
     return ChangeNotifierProvider.value(
@@ -135,7 +137,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
             const OnlineStatusWidget(compact: true),
             const SizedBox(height: 8),
             Text('Este computador',
-                style: TextStyle(fontSize: 11.5, color: p.muted)),
+                style: TextStyle(fontSize: 11.5, color: p.railText)),
             InkWell(
               onTap: () {
                 Clipboard.setData(ClipboardData(text: model.serverId.text));
@@ -146,7 +148,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: p.text,
+                    color: p.railTextOn,
                     fontFeatures: const [FontFeature.tabularFigures()]),
               ),
             ),
@@ -154,7 +156,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               Row(children: [
                 Expanded(
                   child: Text('Senha de uso único',
-                      style: TextStyle(fontSize: 12, color: p.muted)),
+                      style: TextStyle(fontSize: 12, color: p.railText)),
                 ),
                 InkWell(
                   onTap: () {
@@ -166,16 +168,17 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: p.text)),
+                          color: p.railTextOn)),
                 ),
                 InkWell(
                   onTap: () => bind.mainUpdateTemporaryPassword(),
                   child: Tooltip(
                     message: translate('Refresh Password'),
-                    child: Icon(Icons.refresh, size: 16, color: p.muted),
+                    child: Icon(Icons.refresh, size: 16, color: p.railText),
                   ),
                 ).marginOnly(left: 4),
               ]),
+            if (isWindows) const OmniaAccessRow().marginOnly(top: 6),
           ],
         );
       }),
@@ -739,7 +742,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(width: 3, color: p.gold),
+            Container(width: 3, color: p.primary),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),

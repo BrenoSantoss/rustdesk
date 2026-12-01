@@ -34,12 +34,21 @@ class OmniaRail extends StatelessWidget {
     final p = OmniaPalette.of(context);
     return Container(
       width: compact ? 64 : 196,
-      decoration: BoxDecoration(
-        color: p.rail,
-        border: Border(right: BorderSide(color: p.line)),
-      ),
+      color: p.rail,
       padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
-      child: Column(
+      // O menu é escuro: o que vier sem cor própria (rodapé) sai claro.
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: p.railText),
+        child: IconTheme.merge(
+          data: IconThemeData(color: p.railText),
+          child: _column(p),
+        ),
+      ),
+    );
+  }
+
+  Widget _column(OmniaPalette p) {
+    return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < items.length; i++)
@@ -54,12 +63,11 @@ class OmniaRail extends StatelessWidget {
             Container(
               padding: const EdgeInsets.only(top: 10),
               decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: p.line)),
+                border: Border(top: BorderSide(color: p.railLine)),
               ),
               child: footer,
             ),
         ],
-      ),
     );
   }
 }
@@ -80,7 +88,7 @@ class _RailButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = OmniaPalette.of(context);
-    final fg = selected ? p.text : p.muted;
+    final fg = selected ? p.railTextOn : p.railText;
     Widget content = Row(
       mainAxisAlignment:
           compact ? MainAxisAlignment.center : MainAxisAlignment.start,
@@ -104,14 +112,14 @@ class _RailButton extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 5),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: p.gold,
+                color: p.railAccent,
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Text(item.badge!,
                   style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: OmniaPalette.light.text)),
+                      color: p.rail)),
             ),
         ],
       ],
@@ -124,7 +132,7 @@ class _RailButton extends StatelessWidget {
         color: selected ? p.railOn : Colors.transparent,
         borderRadius: BorderRadius.circular(6),
         border: selected
-            ? Border(left: BorderSide(color: p.gold, width: 3))
+            ? Border(left: BorderSide(color: p.railAccent, width: 3))
             : null,
       ),
       child: content,

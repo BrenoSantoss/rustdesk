@@ -84,12 +84,12 @@ class _OmniaArquivosPageState extends State<OmniaArquivosPage> {
                 height: 32,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: OmniaPalette.light.text,
+                  color: p.primary,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(drive,
                     style: TextStyle(
-                        fontWeight: FontWeight.w700, color: p.driveText)),
+                        fontWeight: FontWeight.w700, color: p.onPrimary)),
               ),
               const SizedBox(width: 12),
               Expanded(

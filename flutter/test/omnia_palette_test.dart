@@ -4,23 +4,25 @@ import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('paleta clara (4) com os valores do projeto', () {
+  test('paleta clara (A, azul institucional) com os valores escolhidos', () {
     const p = OmniaPalette.light;
-    expect(p.bg, const Color(0xFFF5F7FA));
-    expect(p.text, const Color(0xFF0B1F3A));
-    expect(p.primary, const Color(0xFF0B1F3A));
+    expect(p.bg, const Color(0xFFF4F6FA));
+    expect(p.rail, const Color(0xFF13233D));
+    expect(p.railOn, const Color(0xFF22385C));
+    expect(p.railAccent, const Color(0xFF4F8CFF));
+    expect(p.text, const Color(0xFF101828));
+    expect(p.primary, const Color(0xFF1F5BD8));
     expect(p.onPrimary, const Color(0xFFFFFFFF));
-    expect(p.gold, const Color(0xFFC9A227));
     expect(p.ok, const Color(0xFF17803F));
   });
 
-  test('paleta escura (3) com os valores do projeto', () {
+  test('paleta escura (A) com os valores escolhidos', () {
     const p = OmniaPalette.dark;
-    expect(p.bg, const Color(0xFF0E1A2B));
-    expect(p.text, const Color(0xFFE7ECF3));
-    expect(p.primary, const Color(0xFFC9A227));
-    expect(p.onPrimary, const Color(0xFF0B1F3A));
-    expect(p.gold, const Color(0xFFC9A227));
+    expect(p.bg, const Color(0xFF0D1522));
+    expect(p.rail, const Color(0xFF0A111C));
+    expect(p.text, const Color(0xFFE6EBF2));
+    expect(p.primary, const Color(0xFF2F6BDB));
+    expect(p.onPrimary, const Color(0xFFFFFFFF));
     expect(p.ok, const Color(0xFF3CC47F));
   });
 
@@ -40,6 +42,16 @@ void main() {
       expect(contrastRatio(p.onPrimary, p.primary), greaterThanOrEqualTo(4.5));
       expect(contrastRatio(p.ok, p.panel), greaterThanOrEqualTo(4.5));
       expect(contrastRatio(p.warn, p.panel), greaterThanOrEqualTo(4.5));
+    });
+
+    test('menu lateral legível na paleta ${entry.key}', () {
+      final p = entry.value;
+      expect(contrastRatio(p.railText, p.rail), greaterThanOrEqualTo(4.5));
+      expect(contrastRatio(p.railTextOn, p.railOn), greaterThanOrEqualTo(4.5));
+      // Marca do item ativo e selos: elemento gráfico, mínimo 3:1.
+      expect(contrastRatio(p.railAccent, p.rail), greaterThanOrEqualTo(3));
+      // Botão azul tem que se destacar do cartão branco/escuro.
+      expect(contrastRatio(p.primary, p.panel), greaterThanOrEqualTo(3));
     });
   }
 
