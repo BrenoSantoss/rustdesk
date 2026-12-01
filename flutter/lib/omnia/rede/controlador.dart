@@ -1,0 +1,316 @@
+// OMNIA: controlador da rede intranet.
+//
+// Guarda o estado deste computador no cadastro, confere a cada 30 s com o
+// app aberto (convites, rede, usuário) e cuida da sessão do master.
+// Sem dependência do app: quem liga ao `bind` é rede_app.dart.
+
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_hbb/omnia/rede/api.dart';
+import 'package:flutter_hbb/omnia/rede/modelos.dart';
+import 'package:flutter_hbb/omnia/rede/regras.dart';
+
+enum FaseRede { naoConfigurado, carregando, semContato, jaRegistrado, semRede, naRede }
+
+class OmniaRede extends ChangeNotifier {
+  OmniaRede({
+    this.api,
+    required this.lerToken,
+    required this.gravarToken,
+    required this.meuRustdeskId,
+    required this.nomeOriginal,
+    required this.tipo,
+    required this.lerRefreshMaster,
+    required this.gravarRefreshMaster,
+    this.intervalo = const Duration(seconds: 30),
+  }) : fase = api == null ? FaseRede.naoConfigurado : FaseRede.carregando;
+
+  final OmniaRedeApi? api;
+  final Future<String> Function() lerToken;
+  final Future<void> Function(String) gravarToken;
+  final String Function() meuRustdeskId;
+  final String nomeOriginal;
+  final String tipo;
+  final Future<String> Function() lerRefreshMaster;
+  final Future<void> Function(String?) gravarRefreshMaster;
+  final Duration intervalo;
+
+  FaseRede fase;
+  EstadoAparelho? estado;
+  SessaoMaster? master;
+  Painel? painel;
+
+  /// Recado para o master (sessão caiu, erro numa ação).
+  String? aviso;
+  bool ocupado = false;
+
+  String? _token;
+  Timer? _timer;
+  bool _atualizando = false;
+  bool _registrado = false;
+  bool _lembrar = false;
+
+  bool get masterLogado => master != null;
+
+  Future<void> iniciar() async {
+    if (api == null) {
+      fase = FaseRede.naoConfigurado;
+      notifyListeners();
+      return;
+    }
+    if (_timer != null) return;
+    var t = await lerToken();
+    if (t.isEmpty) {
+      t = gerarToken();
+      await gravarToken(t);
+    }
+    _token = t;
+    await atualizar();
+    _timer = Timer.periodic(intervalo, (_) => atualizar());
+
+    final refresh = await lerRefreshMaster();
+    if (refresh.isNotEmpty && estado?.souMaster == true) {
+      try {
+        master = await api!.renovar(refresh);
+        _lembrar = true;
+        await gravarRefreshMaster(master!.refreshToken);
+        await atualizarPainel();
+      } on OmniaRedeErro catch (e) {
+        if (e.codigo == 'sessao_expirada') await gravarRefreshMaster(null);
+      }
+      notifyListeners();
+    }
+  }
+
+  Future<void> atualizar() async {
+    final token = _token;
+    final id = meuRustdeskId();
+    if (api == null || token == null || id.isEmpty || _atualizando) return;
+    _atualizando = true;
+    try {
+      if (!_registrado) {
+        final r = await api!
+            .registrar(token: token, rustdeskId: id, nome: nomeOriginal, tipo: tipo);
+        if (r == 'ja_registrado') {
+          fase = FaseRede.jaRegistrado;
+          return;
+        }
+        _registrado = true;
+      }
+      final e = await api!.meuEstado(token: token, rustdeskId: id);
+      if (!e.registrado) {
+        // O master liberou o ID: registra de novo na próxima volta.
+        _registrado = false;
+      }
+      estado = e;
+      fase = e.naRede ? FaseRede.naRede : FaseRede.semRede;
+    } on OmniaRedeErro catch (e) {
+      if (e.codigo == 'sem_contato') {
+        fase = FaseRede.semContato;
+      } else {
+        aviso = e.mensagem;
+      }
+    } finally {
+      _atualizando = false;
+      notifyListeners();
+    }
+  }
+
+  /// Aceita ou recusa um convite. Devolve null ou a mensagem de erro.
+  Future<String?> responder(Convite c, bool aceitar) async {
+    final token = _token;
+    if (api == null || token == null) return mensagemErro('sem_contato');
+    ocupado = true;
+    notifyListeners();
+    try {
+      final e = await api!.responderConvite(
+          token: token, rustdeskId: meuRustdeskId(), conviteId: c.id, aceitar: aceitar);
+      estado = e;
+      fase = e.naRede ? FaseRede.naRede : FaseRede.semRede;
+      return null;
+    } on OmniaRedeErro catch (e) {
+      return e.mensagem;
+    } finally {
+      ocupado = false;
+      notifyListeners();
+    }
+  }
+
+  /// Cria a rede (este computador vira o do master) e já entra como master.
+  Future<String?> criarRede({
+    required String nomeRede,
+    required String usuario,
+    required String nome,
+    required String senha,
+    required bool lembrar,
+  }) async {
+    final token = _token;
+    if (api == null || token == null) return mensagemErro('sem_contato');
+    ocupado = true;
+    notifyListeners();
+    try {
+      final u = normalizarUsuario(usuario);
+      await api!.criarRede(
+          token: token,
+          rustdeskId: meuRustdeskId(),
+          nomeRede: nomeRede.trim(),
+          usuario: u,
+          nome: nome.trim(),
+          senha: senha.trim());
+      estado = await api!.meuEstado(token: token, rustdeskId: meuRustdeskId());
+      fase = estado!.naRede ? FaseRede.naRede : FaseRede.semRede;
+      return await _entrar(u, senha.trim(), lembrar);
+    } on OmniaRedeErro catch (e) {
+      return e.mensagem;
+    } finally {
+      ocupado = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> entrarMaster(String usuario, String senha,
+      {required bool lembrar}) async {
+    ocupado = true;
+    notifyListeners();
+    try {
+      return await _entrar(normalizarUsuario(usuario), senha.trim(), lembrar);
+    } finally {
+      ocupado = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> _entrar(String usuario, String senha, bool lembrar) async {
+    final redeId = estado?.redeId;
+    if (api == null) return mensagemErro('sem_contato');
+    if (redeId == null) return 'Este computador ainda não está numa rede.';
+    try {
+      master = await api!.entrar(usuario: usuario, senha: senha, redeId: redeId);
+      _lembrar = lembrar;
+      await gravarRefreshMaster(lembrar ? master!.refreshToken : null);
+      aviso = null;
+      await atualizarPainel();
+      return null;
+    } on OmniaRedeErro catch (e) {
+      return e.mensagem;
+    }
+  }
+
+  Future<void> sairMaster() async {
+    master = null;
+    painel = null;
+    _lembrar = false;
+    await gravarRefreshMaster(null);
+    notifyListeners();
+  }
+
+  /// Roda uma chamada do master. Com a sessão vencida, renova uma vez e
+  /// repete; se a renovação falhar, derruba o master e pede o login de novo.
+  Future<T> _comMaster<T>(Future<T> Function(SessaoMaster s) f) async {
+    final s = master;
+    if (api == null || s == null) throw OmniaRedeErro('sessao_expirada');
+    try {
+      return await f(s);
+    } on OmniaRedeErro catch (e) {
+      if (e.codigo != 'sessao_expirada') rethrow;
+      try {
+        final nova = await api!.renovar(s.refreshToken);
+        master = nova;
+        if (_lembrar) await gravarRefreshMaster(nova.refreshToken);
+      } on OmniaRedeErro catch (e2) {
+        if (e2.codigo == 'sessao_expirada') {
+          master = null;
+          painel = null;
+          aviso = 'Entre de novo como master.';
+          if (_lembrar) await gravarRefreshMaster(null);
+          _lembrar = false;
+        }
+        rethrow;
+      }
+      return await f(master!);
+    }
+  }
+
+  Future<void> atualizarPainel() async {
+    if (master == null) return;
+    try {
+      painel = await _comMaster((s) => api!.painel(s));
+    } on OmniaRedeErro catch (e) {
+      if (e.codigo != 'sessao_expirada') aviso = e.mensagem;
+    }
+    notifyListeners();
+  }
+
+  Future<String?> _acao(Future<void> Function(SessaoMaster s) f) async {
+    ocupado = true;
+    notifyListeners();
+    try {
+      await _comMaster(f);
+      await atualizarPainel();
+      return null;
+    } on OmniaRedeErro catch (e) {
+      return e.mensagem;
+    } finally {
+      ocupado = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> convidar(String rustdeskId,
+          {String? membroId, required bool compartilhaPastas}) =>
+      _acao((s) => api!.convidar(s,
+          rustdeskId: rustdeskId,
+          membroId: membroId,
+          compartilhaPastas: compartilhaPastas));
+
+  Future<String?> cancelarConvite(String id) =>
+      _acao((s) => api!.cancelarConvite(s, id));
+
+  Future<String?> renomear(String dispositivoId, String apelido) =>
+      _acao((s) => api!.renomear(s, dispositivoId, apelido.trim()));
+
+  Future<String?> liberarId(String rustdeskId) =>
+      _acao((s) => api!.liberarId(s, rustdeskId));
+
+  Future<String?> removerAparelho(String dispositivoId) =>
+      _acao((s) => api!.removerAparelho(s, dispositivoId));
+
+  Future<String?> criarUsuario(
+          {required String usuario,
+          required String nome,
+          required String nivel,
+          required String senha}) =>
+      _acao((s) => api!.criarUsuario(s,
+          usuario: normalizarUsuario(usuario),
+          nome: nome.trim(),
+          nivel: nivel,
+          senha: senha.trim()));
+
+  Future<String?> editarMembro(String membroId,
+          {required String nome, required String nivel}) =>
+      _acao((s) => api!.editarMembro(s, membroId, nome: nome.trim(), nivel: nivel));
+
+  Future<String?> trocarSenha(String membroId, String senha) =>
+      _acao((s) => api!.trocarSenha(s, membroId, senha.trim()));
+
+  Future<String?> desativarMembro(String membroId) =>
+      _acao((s) => api!.desativarMembro(s, membroId));
+
+  SituacaoConvidar situacao(String rustdeskId) {
+    final p = painel;
+    if (p == null) return SituacaoConvidar.podeConvidar;
+    return situacaoConvidar(p, rustdeskId, meuRustdeskId());
+  }
+
+  void parar() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  @override
+  void dispose() {
+    parar();
+    super.dispose();
+  }
+}
