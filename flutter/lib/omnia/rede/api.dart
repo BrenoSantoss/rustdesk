@@ -161,6 +161,29 @@ class OmniaRedeApi {
     return EstadoAparelho.fromJson(_mapa(r));
   }
 
+  /// O servidor das pastas publica o IP da rede local e as pastas.
+  Future<void> publicarPastas({
+    required String token,
+    required String rustdeskId,
+    required String ipLan,
+    required List<String> pastas,
+  }) async {
+    await _rpc('omnia_publicar_pastas', {
+      'p_token': token,
+      'p_rustdesk_id': rustdeskId,
+      'p_ip_lan': ipLan,
+      'p_pastas': pastas,
+    });
+  }
+
+  /// O servidor das pastas da rede, ou null se ninguém compartilha.
+  Future<PastasDaRede?> pastasDaRede(
+      {required String token, required String rustdeskId}) async {
+    final r = await _rpc('omnia_pastas_da_rede',
+        {'p_token': token, 'p_rustdesk_id': rustdeskId});
+    return PastasDaRede.fromJson(_mapa(r));
+  }
+
   // Login do master ---------------------------------------------------------
 
   Future<SessaoMaster> entrar({
@@ -225,6 +248,21 @@ class OmniaRedeApi {
       {required String nome, required String nivel}) async {
     await _rpc('omnia_editar_membro',
         {'p_membro_id': membroId, 'p_nome': nome, 'p_nivel': nivel},
+        bearer: s.accessToken);
+  }
+
+  /// Troca quem usa o computador; membroId null = sem pessoa.
+  Future<void> definirUsuario(
+      SessaoMaster s, String dispositivoId, String? membroId) async {
+    await _rpc('omnia_definir_usuario',
+        {'p_dispositivo_id': dispositivoId, 'p_membro_id': membroId},
+        bearer: s.accessToken);
+  }
+
+  Future<void> definirCompartilha(
+      SessaoMaster s, String dispositivoId, bool compartilha) async {
+    await _rpc('omnia_definir_compartilha',
+        {'p_dispositivo_id': dispositivoId, 'p_compartilha': compartilha},
         bearer: s.accessToken);
   }
 

@@ -24,7 +24,27 @@ class OmniaRede extends ChangeNotifier {
     required this.lerRefreshMaster,
     required this.gravarRefreshMaster,
     this.intervalo = const Duration(seconds: 30),
+    this.lerMinhasPastas,
+    this.aoConhecerServidor,
+    this.intervaloPastas = const Duration(minutes: 5),
   }) : fase = api == null ? FaseRede.naoConfigurado : FaseRede.carregando;
+
+  /// No servidor das pastas: lê o IP da rede local e as pastas compartilhadas
+  /// deste computador, para publicar no cadastro.
+  final Future<MinhasPastas> Function()? lerMinhasPastas;
+
+  /// Nos outros computadores: chamado com o ID e o IP do servidor das pastas,
+  /// para configurar o cartão do servidor sem ninguém digitar.
+  final void Function(String servidorId, String ipLan)? aoConhecerServidor;
+  final Duration intervaloPastas;
+
+  /// Pastas deste computador (quando ele é o servidor das pastas).
+  List<String> minhasPastas = const [];
+
+  /// O servidor das pastas da rede (nos outros computadores).
+  PastasDaRede? pastasDaRede;
+  DateTime? _ultimaPublicacao;
+  DateTime? _ultimaLeitura;
 
   final OmniaRedeApi? api;
   final Future<String> Function() lerToken;
@@ -105,6 +125,7 @@ class OmniaRede extends ChangeNotifier {
       }
       estado = e;
       fase = e.naRede ? FaseRede.naRede : FaseRede.semRede;
+      await _pastas(token, id, e);
     } on OmniaRedeErro catch (e) {
       if (e.codigo == 'sem_contato') {
         fase = FaseRede.semContato;
@@ -113,6 +134,53 @@ class OmniaRede extends ChangeNotifier {
       }
     } finally {
       _atualizando = false;
+      notifyListeners();
+    }
+  }
+
+  bool _vencido(DateTime? quando) =>
+      quando == null || DateTime.now().difference(quando) >= intervaloPastas;
+
+  /// Servidor: publica IP e pastas. Outros: leem o servidor. No máximo a cada
+  /// [intervaloPastas]; uma falha aqui não muda a situação da rede.
+  Future<void> _pastas(String token, String id, EstadoAparelho e) async {
+    try {
+      if (e.compartilhaPastas && lerMinhasPastas != null) {
+        if (_vencido(_ultimaPublicacao)) {
+          final m = await lerMinhasPastas!();
+          minhasPastas = m.pastas;
+          await api!.publicarPastas(
+              token: token, rustdeskId: id, ipLan: m.ip, pastas: m.pastas);
+          _ultimaPublicacao = DateTime.now();
+        }
+      } else if (e.naRede && !e.compartilhaPastas && _vencido(_ultimaLeitura)) {
+        await _lerPastas(token, id);
+      }
+    } catch (_) {
+      // Tenta de novo na próxima volta.
+    }
+  }
+
+  Future<void> _lerPastas(String token, String id) async {
+    pastasDaRede = await api!.pastasDaRede(token: token, rustdeskId: id);
+    _ultimaLeitura = DateTime.now();
+    final p = pastasDaRede;
+    if (p != null && p.servidorId.isNotEmpty) {
+      aoConhecerServidor?.call(p.servidorId, p.ipLan);
+    }
+  }
+
+  /// Lê agora o servidor das pastas (para a janela "Arquivos do servidor").
+  /// Devolve null ou a mensagem de erro.
+  Future<String?> carregarPastas() async {
+    final token = _token;
+    if (api == null || token == null) return mensagemErro('sem_contato');
+    try {
+      await _lerPastas(token, meuRustdeskId());
+      return null;
+    } on OmniaRedeErro catch (e) {
+      return e.mensagem;
+    } finally {
       notifyListeners();
     }
   }
@@ -269,6 +337,12 @@ class OmniaRede extends ChangeNotifier {
 
   Future<String?> renomear(String dispositivoId, String apelido) =>
       _acao((s) => api!.renomear(s, dispositivoId, apelido.trim()));
+
+  Future<String?> definirUsuario(String dispositivoId, String? membroId) =>
+      _acao((s) => api!.definirUsuario(s, dispositivoId, membroId));
+
+  Future<String?> definirCompartilha(String dispositivoId, bool compartilha) =>
+      _acao((s) => api!.definirCompartilha(s, dispositivoId, compartilha));
 
   Future<String?> liberarId(String rustdeskId) =>
       _acao((s) => api!.liberarId(s, rustdeskId));

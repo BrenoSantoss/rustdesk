@@ -195,6 +195,48 @@ class ConviteEnviado {
       );
 }
 
+/// O computador que compartilha as pastas da rede, como os outros o veem.
+class PastasDaRede {
+  const PastasDaRede({
+    required this.servidorId,
+    required this.servidorNome,
+    required this.ipLan,
+    required this.pastas,
+    this.atualizadoEm,
+  });
+
+  final String servidorId;
+  final String servidorNome;
+
+  /// IP do servidor na rede da empresa (vazio até ele publicar).
+  final String ipLan;
+  final List<String> pastas;
+  final DateTime? atualizadoEm;
+
+  /// null quando ninguém da rede compartilha pastas.
+  static PastasDaRede? fromJson(Map<String, dynamic> j) {
+    final s = j['servidor'];
+    if (s is! Map) return null;
+    final m = Map<String, dynamic>.from(s);
+    final pastas = m['pastas'];
+    return PastasDaRede(
+      servidorId: _texto(m['rustdesk_id']),
+      servidorNome: _texto(m['nome']),
+      ipLan: _texto(m['ip_lan']),
+      pastas: pastas is List ? pastas.whereType<String>().toList() : const [],
+      atualizadoEm: _data(m['atualizado_em']),
+    );
+  }
+}
+
+/// O que o servidor publica sobre si: IP da rede local e pastas.
+class MinhasPastas {
+  const MinhasPastas({required this.ip, required this.pastas});
+
+  final String ip;
+  final List<String> pastas;
+}
+
 /// Tudo o que o master vê em "Pessoas e computadores".
 class Painel {
   const Painel({

@@ -60,6 +60,47 @@ String gerarToken([Random? r]) {
   return base64Url.encode(bytes).replaceAll('=', '');
 }
 
+/// Nomes das pastas compartilhadas, um por linha (saída do Win32_Share).
+/// Tira linhas vazias, compartilhamentos administrativos (terminam em $) e
+/// repetidos.
+List<String> lerCompartilhamentos(String saida) {
+  final vistos = <String>{};
+  final lista = <String>[];
+  for (final linha in saida.split(RegExp(r'\r?\n'))) {
+    final nome = linha.trim();
+    if (nome.isEmpty || nome.endsWith(r'$')) continue;
+    if (vistos.add(nome.toLowerCase())) lista.add(nome);
+  }
+  return lista;
+}
+
+/// IP da rede local preferido: 192.168.x, depois 10.x, depois 172.16–31.x.
+/// Vazio se nenhum IP é de rede local.
+String ipLanPreferido(List<String> ips) {
+  int prioridade(String ip) {
+    final p = ip.split('.').map(int.tryParse).toList();
+    if (p.length != 4 || p.contains(null)) return 0;
+    if (p[0] == 192 && p[1] == 168) return 3;
+    if (p[0] == 10) return 2;
+    if (p[0] == 172 && p[1]! >= 16 && p[1]! <= 31) return 1;
+    return 0;
+  }
+
+  var melhor = '';
+  var nota = 0;
+  for (final ip in ips) {
+    final n = prioridade(ip.trim());
+    if (n > nota) {
+      nota = n;
+      melhor = ip.trim();
+    }
+  }
+  return melhor;
+}
+
+/// Caminho de rede de uma pasta: \\host\pasta.
+String caminhoPasta(String host, String pasta) => '\\\\$host\\$pasta';
+
 enum SituacaoConvidar { podeConvidar, naRede, pendente, souEu }
 
 SituacaoConvidar situacaoConvidar(
@@ -106,6 +147,9 @@ const Map<String, String> _mensagens = {
   'sem_contato': 'Sem contato com o cadastro da rede.',
   'sessao_expirada': 'Entre de novo como master.',
   'usuario_ou_senha': 'Usuário ou senha errados.',
+  'nao_compartilha':
+      'Este computador não está marcado para compartilhar as pastas da rede.',
+  'pastas_invalidas': 'A lista de pastas veio com um formato inválido.',
 };
 
 /// Mensagem em português para um código de erro do cadastro.
