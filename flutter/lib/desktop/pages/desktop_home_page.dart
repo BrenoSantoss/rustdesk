@@ -19,6 +19,8 @@ import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/omnia/access_password.dart';
 import 'package:flutter_hbb/omnia/desktop/arquivos_page.dart';
 import 'package:flutter_hbb/omnia/desktop/inicio_page.dart';
+import 'package:flutter_hbb/omnia/desktop/pessoas_page.dart';
+import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/widgets/rail.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
@@ -62,15 +64,22 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   // OMNIA: página escolhida no menu lateral (Início, Computadores, Arquivos).
   int _page = 0;
 
-  static const List<OmniaRailItem> _railItems = [
-    OmniaRailItem(Icons.home_outlined, 'Início'),
-    OmniaRailItem(Icons.computer_outlined, 'Computadores'),
-    OmniaRailItem(Icons.folder_outlined, 'Arquivos'),
-    OmniaRailItem(Icons.settings_outlined, 'Configurações'),
-  ];
+  static const OmniaRailItem _itemPessoas =
+      OmniaRailItem(Icons.people_alt_outlined, 'Pessoas');
+  static const OmniaRailItem _itemConfiguracoes =
+      OmniaRailItem(Icons.settings_outlined, 'Configurações');
 
-  void _onRail(int index) {
-    if (index == 3) {
+  /// "Pessoas" só aparece para o master logado na rede intranet.
+  List<OmniaRailItem> _railItems(bool master) => [
+        const OmniaRailItem(Icons.home_outlined, 'Início'),
+        const OmniaRailItem(Icons.computer_outlined, 'Computadores'),
+        const OmniaRailItem(Icons.folder_outlined, 'Arquivos'),
+        if (master) _itemPessoas,
+        _itemConfiguracoes,
+      ];
+
+  void _onRail(List<OmniaRailItem> items, int index) {
+    if (identical(items[index], _itemConfiguracoes)) {
       DesktopTabPage.onAddSetting();
       return;
     }
@@ -89,36 +98,48 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       ));
     }
     return _buildBlock(
-      child: LayoutBuilder(builder: (context, constraints) {
-        final compact = constraints.maxWidth < 760;
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            OmniaRail(
-              items: _railItems,
-              selected: _page,
-              onSelect: _onRail,
-              compact: compact,
-              footer: compact ? null : _railFooter(context),
-            ),
-            Expanded(
-              child: Container(
-                color: OmniaPalette.of(context).bg,
-                child: IndexedStack(
-                  index: _page,
-                  children: [
-                    OmniaInicioPage(
+      child: ListenableBuilder(
+        listenable: OmniaRedeApp.rede,
+        builder: (context, _) =>
+            LayoutBuilder(builder: (context, constraints) {
+          final compact = constraints.maxWidth < 760;
+          final master = OmniaRedeApp.rede.masterLogado;
+          final items = _railItems(master);
+          // Saiu do modo master estando em Pessoas: volta para o Início.
+          final page = (!master && _page >= 3) ? 0 : _page;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OmniaRail(
+                items: items,
+                selected: page,
+                onSelect: (i) => _onRail(items, i),
+                compact: compact,
+                footer: compact ? null : _railFooter(context),
+              ),
+              Expanded(
+                child: Container(
+                  color: OmniaPalette.of(context).bg,
+                  child: IndexedStack(
+                    index: page,
+                    children: [
+                      OmniaInicioPage(
                         banner: Obx(() =>
-                            buildHelpCards(stateGlobal.updateUrl.value))),
-                    buildRightPane(context),
-                    const OmniaArquivosPage(),
-                  ],
+                            buildHelpCards(stateGlobal.updateUrl.value)),
+                        onPessoas:
+                            master ? () => setState(() => _page = 3) : null,
+                      ),
+                      buildRightPane(context),
+                      const OmniaArquivosPage(),
+                      if (master) const OmniaPessoasPage(),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        );
-      }),
+            ],
+          );
+        }),
+      ),
     );
   }
 

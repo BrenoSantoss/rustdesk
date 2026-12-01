@@ -11,6 +11,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/server_card.dart';
+import 'package:flutter_hbb/omnia/rede/rede_app.dart';
+import 'package:flutter_hbb/omnia/rede/widgets.dart';
 
 import '../../common.dart';
 import '../../common/widgets/peer_tab_page.dart';
@@ -67,6 +69,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
     super.initState();
     _allPeersLoader.init(setState);
     _idFocusNode.addListener(onFocusChanged);
+    OmniaRedeApp.iniciar();
     if (_idController.text.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final lastRemoteId = await bind.mainGetLastRemoteId();
@@ -89,7 +92,34 @@ class _ConnectionPageState extends State<ConnectionPage> {
             delegate: SliverChildListDelegate([
           if (!bind.isCustomClient() && !isIOS)
             Obx(() => _buildUpdateUI(stateGlobal.updateUrl.value)),
+          // OMNIA: convite da rede e o cartão da rede (só os estados; as
+          // ferramentas do master ficam no Windows).
+          ListenableBuilder(
+            listenable: OmniaRedeApp.rede,
+            builder: (context, _) {
+              final rede = OmniaRedeApp.rede;
+              return ConviteBanner(
+                convites: rede.estado?.convites ?? const [],
+                ocupado: rede.ocupado,
+                onResponder: (c, aceitar) async {
+                  final msg = await rede.responder(c, aceitar);
+                  showToast(msg ??
+                      (aceitar
+                          ? 'Este aparelho entrou na rede ${c.redeNome}'
+                          : 'Convite recusado'));
+                },
+              );
+            },
+          ).marginOnly(top: 8),
           const OmniaServerCard(compact: true).marginOnly(top: 8),
+          ListenableBuilder(
+            listenable: OmniaRedeApp.rede,
+            builder: (context, _) => RedeCard(
+              fase: OmniaRedeApp.rede.fase,
+              estado: OmniaRedeApp.rede.estado,
+              masterLogado: OmniaRedeApp.rede.masterLogado,
+            ),
+          ).marginOnly(top: 10),
           Text('Acessar outro computador',
                   style: TextStyle(
                       fontSize: 15,

@@ -7,6 +7,10 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
+import 'package:flutter_hbb/omnia/rede/dialogos.dart';
+import 'package:flutter_hbb/omnia/rede/rede_app.dart';
+import 'package:flutter_hbb/omnia/rede/regras.dart';
+import 'package:flutter_hbb/omnia/rede/widgets.dart';
 
 class OmniaQuickConnect extends StatefulWidget {
   const OmniaQuickConnect({super.key});
@@ -50,8 +54,38 @@ class _OmniaQuickConnectState extends State<OmniaQuickConnect> {
     return peer.id;
   }
 
+  /// Convidar, "Na rede" ou "Convite enviado", só para o master logado.
+  Widget? _rede(Peer peer) {
+    final rede = OmniaRedeApp.rede;
+    if (!rede.masterLogado) return null;
+    switch (rede.situacao(peer.id)) {
+      case SituacaoConvidar.podeConvidar:
+        return IconButton(
+          tooltip: 'Convidar para a rede',
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.person_add_alt_1, size: 18),
+          onPressed: () => abrirConvidar(peer.id, _name(peer)),
+        );
+      case SituacaoConvidar.naRede:
+        return const SeloNaRede();
+      case SituacaoConvidar.pendente:
+        return Text('Convite enviado',
+            style: TextStyle(
+                fontSize: 11, color: OmniaPalette.of(context).muted));
+      case SituacaoConvidar.souEu:
+        return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: OmniaRedeApp.rede,
+      builder: (context, _) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final p = OmniaPalette.of(context);
     final recent = gFFI.recentPeersModel.peers.take(3).toList();
     return Container(
@@ -106,6 +140,7 @@ class _OmniaQuickConnectState extends State<OmniaQuickConnect> {
                           id: recent[i].id,
                           online: recent[i].online,
                           onTap: () => connect(context, recent[i].id),
+                          trailing: _rede(recent[i]),
                         )
                       : const SizedBox(),
                 ),
@@ -124,12 +159,16 @@ class _PeerTile extends StatelessWidget {
     required this.id,
     required this.online,
     required this.onTap,
+    this.trailing,
   });
 
   final String name;
   final String id;
   final bool online;
   final VoidCallback onTap;
+
+  /// Convidar para a rede, ou o selo "Na rede".
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -160,6 +199,7 @@ class _PeerTile extends StatelessWidget {
                       style: TextStyle(
                           fontWeight: FontWeight.w600, color: p.text)),
                 ),
+                if (trailing != null) trailing!,
               ]),
               const SizedBox(height: 2),
               Text(id,

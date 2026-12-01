@@ -6,6 +6,8 @@ import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/omnia/rede/dialogos.dart';
+import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
@@ -592,6 +594,10 @@ abstract class BasePeerCard extends StatelessWidget {
     if (isWindows && peer.platform == kPeerPlatformWindows) {
       menuItems.add(_rdpAction(context, peer.id));
     }
+    // OMNIA: o master convida o computador para a rede intranet.
+    if (isWindows && OmniaRedeApp.rede.masterLogado) {
+      menuItems.add(_omniaConvidarAction());
+    }
     menuItems.add(MenuEntryDivider<String>());
     menuItems.add(_requestApprovalAction(context));
     // menuItems.add(await _openNewConnInOptAction(peer.id));
@@ -630,6 +636,19 @@ abstract class BasePeerCard extends StatelessWidget {
           loginMethod: loginMethod,
         );
       },
+      padding: menuPadding,
+      dismissOnClicked: true,
+    );
+  }
+
+  MenuEntryBase<String> _omniaConvidarAction() {
+    final nome = peer.alias.isNotEmpty
+        ? peer.alias
+        : (peer.hostname.isNotEmpty ? peer.hostname : peer.id);
+    return MenuEntryButton<String>(
+      childBuilder: (TextStyle? style) =>
+          Text('Convidar para a rede', style: style),
+      proc: () => abrirConvidar(peer.id, nome),
       padding: menuPadding,
       dismissOnClicked: true,
     );
