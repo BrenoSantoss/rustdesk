@@ -71,7 +71,7 @@ class _OmniaQuickConnectState extends State<OmniaQuickConnect> {
       case SituacaoConvidar.pendente:
         return Text('Convite enviado',
             style:
-                TextStyle(fontSize: 11, color: OmniaPalette.of(context).muted));
+                TextStyle(fontSize: 12, color: OmniaPalette.of(context).muted));
       case SituacaoConvidar.souEu:
         return null;
     }

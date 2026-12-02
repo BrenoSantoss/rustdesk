@@ -441,7 +441,7 @@ class SeloNaRede extends StatelessWidget {
       ),
       child: Text('Na rede',
           style: TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w600, color: p.ok)),
+              fontSize: 12, fontWeight: FontWeight.w600, color: p.ok)),
     );
   }
 }

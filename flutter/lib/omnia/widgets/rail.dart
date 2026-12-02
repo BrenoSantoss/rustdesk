@@ -49,25 +49,25 @@ class OmniaRail extends StatelessWidget {
 
   Widget _column(OmniaPalette p) {
     return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < items.length; i++)
-            _RailButton(
-              item: items[i],
-              selected: i == selected,
-              compact: compact,
-              onTap: () => onSelect(i),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < items.length; i++)
+          _RailButton(
+            item: items[i],
+            selected: i == selected,
+            compact: compact,
+            onTap: () => onSelect(i),
+          ),
+        const Spacer(),
+        if (footer != null)
+          Container(
+            padding: const EdgeInsets.only(top: 10),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: p.railLine)),
             ),
-          const Spacer(),
-          if (footer != null)
-            Container(
-              padding: const EdgeInsets.only(top: 10),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: p.railLine)),
-              ),
-              child: footer,
-            ),
-        ],
+            child: footer,
+          ),
+      ],
     );
   }
 }
@@ -107,17 +107,18 @@ class _RailButton extends StatelessWidget {
           ),
           if (item.badge != null)
             Container(
-              constraints: const BoxConstraints(minWidth: 18),
-              height: 18,
-              padding: const EdgeInsets.symmetric(horizontal: 5),
+              constraints: const BoxConstraints(minWidth: 20),
+              height: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: p.railAccent,
-                borderRadius: BorderRadius.circular(9),
+                // Pílula: canto = altura ÷ 2.
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Text(item.badge!,
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: p.rail)),
             ),
@@ -125,12 +126,13 @@ class _RailButton extends StatelessWidget {
       ],
     );
     content = Container(
-      height: 38,
+      // Alvo mínimo de clique do guia (WCAG 2.5.5).
+      height: OmniaUi.alvoMinimo,
       margin: const EdgeInsets.only(bottom: 2),
       padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 10),
       decoration: BoxDecoration(
         color: selected ? p.railOn : Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
         border: selected
             ? Border(left: BorderSide(color: p.railAccent, width: 3))
             : null,
@@ -142,13 +144,11 @@ class _RailButton extends StatelessWidget {
       selected: selected,
       label: item.label,
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
         onTap: onTap,
         child: content,
       ),
     );
-    return compact
-        ? Tooltip(message: item.label, child: content)
-        : content;
+    return compact ? Tooltip(message: item.label, child: content) : content;
   }
 }

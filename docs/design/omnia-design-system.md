@@ -180,22 +180,25 @@ Estados exigidos em todo controle: padrão, hover (`panel2`), foco do teclado
 - Em teste: `find.byType(ElevatedButton)` para botões com ícone (é uma
   subclasse); use `find.byWidgetPredicate((w) => w is ElevatedButton)`.
 
-### Migração (desvios que ainda existem)
+### Migração
+
+Feito em 02/12/2026: "Convite enviado", selo "Na rede" e selo do menu
+passaram de 11 para 12 px; itens do menu lateral passaram de 38 para 44 px
+de altura e de canto 6 para `raioPequeno` 8.
+
+Ainda fora do guia:
 
 | Onde | Hoje | Trocar por |
 |---|---|---|
-| `omnia/desktop/quick_connect.dart:74` | "Convite enviado" 11 px | 12 px, `OmniaUi.apoio` |
-| `omnia/rede/widgets.dart:444` (selo "Na rede") | 11 px | 12 px |
-| `omnia/widgets/rail.dart:120` (selo do menu) | 11 px | 12 px |
-| `omnia/widgets/rail.dart:133,145` | canto 6 no item do menu | `raioPequeno` 8 |
-| Telas herdadas do RustDesk (configurações, conexão) | `MyTheme` e cores próprias | tokens quando a tela for refeita |
+| Telas herdadas do RustDesk (configurações, conexão, janelas de sessão) | `MyTheme` e cores próprias | tokens quando a tela for refeita |
 
 ## 7. Checklist de revisão (code review)
 
-- [ ] Nenhuma cor crua fora de `palette.dart`:
-  `grep -rn "Color(0x\|Colors\." flutter/lib/omnia --include=*.dart | grep -v palette.dart` vazio.
-- [ ] Nenhum texto abaixo de 12 px:
-  `grep -rn "fontSize: 1[01]\b" flutter/lib/omnia` vazio.
+Os dois primeiros itens rodam sozinhos em `test/omnia_design_regras_test.dart`
+(falha mostrando arquivo e linha).
+
+- [ ] Nenhuma cor crua fora de `palette.dart` (`Colors.transparent` pode).
+- [ ] Nenhum texto abaixo de 12 px.
 - [ ] Espaços e cantos só de `OmniaUi`.
 - [ ] Um botão cheio por área; o resto contornado ou de texto.
 - [ ] Todo `IconButton`/`PopupMenuButton` com `tooltip`.
