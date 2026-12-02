@@ -24,21 +24,29 @@ divergirem, vale o código e este arquivo é corrigido.
 
 ### Cor (`OmniaPalette.light` / `.dark`)
 
+Paleta "ardósia e cobalto" (02/12/2026): superfícies neutras em cinza
+ardósia e um único azul cobalto de destaque.
+
 | Token | Claro | Escuro | Uso |
 |---|---|---|---|
-| `bg` | `#F4F6FA` | `#0D1522` | fundo das páginas |
-| `panel` | `#FFFFFF` | `#131D2D` | cartões, campos, unidades |
-| `panel2` | `#F1F4F8` | `#1A2638` | hover, fundo de lista, desabilitado |
-| `line` | `#E2E7EF` | `#243349` | bordas e linhas finas |
-| `text` | `#101828` | `#E6EBF2` | texto principal, anel do logo |
-| `muted` | `#5B667A` | `#93A1B8` | texto de apoio |
-| `primary` | `#1F5BD8` | `#2F6BDB` | fundo do botão cheio (texto `onPrimary`) |
-| `primaryText` | `#1F5BD8` | `#7AA7FF` | azul como texto: links, botão de texto |
-| `primarySoft` | `#EAF1FE` | `#1B2F52` | selecionado, letra da unidade ligada |
-| `focus` | `#1F5BD8` | `#7AA7FF` | anel de foco do teclado |
-| `ok` / `warn` / `off` | `#17803F` / `#9A6A00` / `#B3372F` | `#3CC47F` / `#F2B33D` / `#EF5B5B` | situação: certo, atenção, erro |
-| `idle` | `#8290A3` | `#66778F` | ponto neutro (sem informação) |
-| `rail*` | `#13233D` e família | `#0A111C` e família | menu lateral (escuro nos dois temas) |
+| `bg` | `#F6F7F9` | `#0E1116` | fundo das páginas |
+| `panel` | `#FFFFFF` | `#151A22` | cartões, campos, unidades |
+| `panel2` | `#F2F4F7` | `#1C222C` | hover, fundo de lista, desabilitado |
+| `line` | `#E4E7EC` | `#272F3B` | bordas e linhas finas |
+| `text` | `#101828` | `#E6E9EE` | texto principal, anel do logo |
+| `muted` | `#536175` | `#98A2B3` | texto de apoio |
+| `primary` | `#2457D6` | `#3567E0` | fundo do botão cheio (texto `onPrimary`) |
+| `primaryText` | `#2457D6` | `#8AB0FF` | azul como texto: links, botão de texto |
+| `primarySoft` | `#EBF0FC` | `#1B2A47` | selecionado, letra da unidade ligada |
+| `focus` | `#2457D6` | `#8AB0FF` | anel de foco do teclado |
+| `ok` / `warn` / `off` | `#15803D` / `#946200` / `#B42318` | `#3FBF7F` / `#E9B949` / `#F06A6A` | situação: certo, atenção, erro |
+| `idle` | `#868FA0` | `#6B7686` | ponto neutro (sem informação) |
+| `rail*` | `#EEF1F5` e família (claro) | `#0A0C10` e família (grafite) | menu lateral, com linha fina à direita |
+
+Logo (`flutter/lib/omnia/widgets/logo.dart`): o anel com três pontos em
+branco sobre cobalto `#2457D6`, cantos 112/512. Os ícones do Windows, do
+instalador e do Android saem dela por
+`OMNIA_LOGO=<raiz> flutter test test/omnia_logo_test.dart`.
 
 - **Deve:** usar sempre `OmniaPalette.of(context).<token>`.
 - **Não deve:** escrever `Color(0x…)` ou `Colors.*` fora de `palette.dart`.

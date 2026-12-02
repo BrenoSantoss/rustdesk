@@ -251,17 +251,17 @@ class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
-  // OMNIA: azul da paleta A (= OmniaPalette.light.primary).
-  static const Color accent = Color(0xFF1F5BD8);
-  static const Color accent50 = Color(0x771F5BD8);
-  static const Color accent80 = Color(0xAA1F5BD8);
+  // OMNIA: azul cobalto da paleta (= OmniaPalette.light.primary).
+  static const Color accent = Color(0xFF2457D6);
+  static const Color accent50 = Color(0x772457D6);
+  static const Color accent80 = Color(0xAA2457D6);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
   static const Color idColor = Color(0xFF00B6F0);
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
   static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF1F5BD8);
+  static const Color button = Color(0xFF2457D6);
   static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile

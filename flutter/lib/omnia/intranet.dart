@@ -20,6 +20,8 @@ import 'package:flutter_hbb/omnia/rede/compartilhamentos_windows.dart';
 import 'package:flutter_hbb/omnia/rede/pastas_auto.dart';
 import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:flutter_hbb/omnia/rede/regras.dart' show caminhoPasta;
+import 'package:flutter_hbb/utils/multi_window_manager.dart';
+import 'package:desktop_multi_window/desktop_multi_window.dart';
 
 export 'package:flutter_hbb/omnia/intranet_state.dart';
 
@@ -69,19 +71,23 @@ class Omnia {
 
   static String get serverId {
     final daRede = OmniaRedeApp.rede.pastasDaRede?.servidorId ?? '';
-    return daRede.isNotEmpty ? daRede : _opt(kOmniaServerId).replaceAll(' ', '');
+    return daRede.isNotEmpty
+        ? daRede
+        : _opt(kOmniaServerId).replaceAll(' ', '');
   }
 
   static String get lanIp => _opt(kOmniaLanIp);
   static bool get autoConnect => _opt(kOmniaAutoConnect) != 'N';
   static String get sharesText => normalizeShares(_opt(kOmniaShares));
-  static Map<String, String> get letrasSalvas => lerLetrasSalvas(_opt(kOmniaShares));
+  static Map<String, String> get letrasSalvas =>
+      lerLetrasSalvas(_opt(kOmniaShares));
 
   /// Este computador está numa rede OMNIA.
   static bool get naRede => OmniaRedeApp.rede.estado?.naRede == true;
 
   /// Este computador é o que compartilha as pastas da rede.
-  static bool get souOServidor => OmniaRedeApp.rede.estado?.compartilhaPastas == true;
+  static bool get souOServidor =>
+      OmniaRedeApp.rede.estado?.compartilhaPastas == true;
 
   /// O servidor das pastas: o da rede (automático) ou, fora de uma rede, o
   /// configurado à mão. Null = ainda não há de onde ligar.
@@ -184,12 +190,21 @@ class Omnia {
 
   static int _errorCode(ProcessResult r) {
     final text = '${r.stderr}\n${r.stdout}';
+    final c = codigoDoNetUse(text);
+    if (c >= 0) return c;
     final m = RegExp(r'(\d{2,5})').firstMatch(text);
     return m == null ? -1 : int.parse(m.group(1)!);
   }
 
-  // Windows errors that mean "user or password missing/wrong".
-  static const List<int> _loginErrors = [5, 86, 1219, 1244, 1326, 1312, 2202];
+  /// Recolhe a janela do túnel (ela precisa continuar aberta, mas não na
+  /// frente) depois que as pastas conectaram por ele.
+  static Future<void> _recolherTunel() async {
+    for (final id in rustDeskWinManager.janelasDoTipo(WindowType.PortForward)) {
+      try {
+        await WindowController.fromWindowId(id).minimize();
+      } catch (_) {}
+    }
+  }
 
   static Future<List<String>?> _askLogin(String host) async {
     final user = TextEditingController();
@@ -203,7 +218,8 @@ class Omnia {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-                'O servidor pediu usuário e senha do Windows. O Windows guarda '
+                'Digite o usuário e a senha do Windows do servidor, os mesmos '
+                'que você usa para abrir as pastas na empresa. O Windows guarda '
                 'o login neste computador e não pergunta de novo.'),
             const SizedBox(height: 12),
             TextField(
@@ -232,7 +248,10 @@ class Omnia {
 
   /// Liga TODAS as pastas do servidor, cada uma numa letra (reaproveita a
   /// que já estiver ligada). Devolve '' se todas ligaram, ou a mensagem.
-  static Future<String> connectFolders(BuildContext context) async {
+  /// [abrirDepois]: abre "Este Computador" no Explorador quando alguma
+  /// pasta ligou (o botão faz isso; a conexão automática ao abrir, não).
+  static Future<String> connectFolders(BuildContext context,
+      {bool abrirDepois = false}) async {
     if (!isWindows) {
       return 'Unidades de rede só no Windows. No celular, use "Arquivos do servidor".';
     }
@@ -281,25 +300,40 @@ class Omnia {
       final unc = caminhoPasta(host, p.pasta);
       await _run('net', ['use', letra, '/delete', '/y']);
       var r = await _run('net', ['use', letra, unc, ...extra]);
-      if (r.exitCode != 0 && _loginErrors.contains(_errorCode(r)) && !pediuLogin) {
+      if (r.exitCode != 0 && precisaDeLogin(_errorCode(r)) && !pediuLogin) {
         pediuLogin = true;
         final login = await _askLogin(host);
         if (login != null && login[0].isNotEmpty) {
           await _run('cmdkey', ['/delete:$host']);
-          await _run(
-              'cmdkey', ['/add:$host', '/user:${login[0]}', '/pass:${login[1]}']);
+          await _run('cmdkey',
+              ['/add:$host', '/user:${login[0]}', '/pass:${login[1]}']);
           r = await _run('net', ['use', letra, unc, ...extra]);
         }
       }
+      final codigo = r.exitCode == 0 ? 0 : _errorCode(r);
       resultado.add(r.exitCode == 0
           ? SituacaoPasta(p.pasta, letra, true)
-          : SituacaoPasta(p.pasta, letra, false, 'erro ${_errorCode(r)}'));
+          : SituacaoPasta(
+              p.pasta,
+              letra,
+              false,
+              precisaDeLogin(codigo)
+                  ? 'falta o login do servidor'
+                  : 'erro $codigo'));
     }
     pastas = resultado;
     for (final s in resultado) {
       _ultimaVista[s.pasta] = s.ligada;
     }
-    await bind.mainSetLocalOption(key: kOmniaShares, value: textoDasLetras(plano));
+    await bind.mainSetLocalOption(
+        key: kOmniaShares, value: textoDasLetras(plano));
+
+    if (resultado.any((s) => s.ligada)) {
+      if (host == '127.0.0.1') await _recolherTunel();
+      if (abrirDepois) {
+        await Process.start('explorer.exe', ['shell:MyComputerFolder']);
+      }
+    }
 
     final falhas = resultado.where((s) => !s.ligada).toList();
     if (falhas.isEmpty) return '';
@@ -445,7 +479,8 @@ class Omnia {
               TextField(
                 controller: sh,
                 decoration: const InputDecoration(
-                    labelText: 'Pastas', helperText: 'Ex.: Documentos=Z:;Fortes=Y:'),
+                    labelText: 'Pastas',
+                    helperText: 'Ex.: Documentos=Z:;Fortes=Y:'),
               ),
             if (isWindows)
               CheckboxListTile(

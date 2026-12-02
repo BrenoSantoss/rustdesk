@@ -95,7 +95,7 @@ class _OmniaServerCardState extends State<OmniaServerCard> {
     });
     String msg;
     try {
-      msg = await Omnia.connectFolders(context);
+      msg = await Omnia.connectFolders(context, abrirDepois: true);
     } catch (e) {
       msg = 'Não deu certo: $e';
     }

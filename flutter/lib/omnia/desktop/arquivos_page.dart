@@ -41,7 +41,7 @@ class _OmniaArquivosPageState extends State<OmniaArquivosPage> {
       _busy = true;
       _message = '';
     });
-    final msg = await Omnia.connectFolders(context);
+    final msg = await Omnia.connectFolders(context, abrirDepois: true);
     if (!mounted) return;
     setState(() {
       _busy = false;

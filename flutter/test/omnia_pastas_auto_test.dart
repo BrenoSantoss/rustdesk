@@ -27,7 +27,8 @@ void main() {
     expect(letrasMapeadas('Não há entradas na lista.'), isEmpty);
   });
 
-  test('hostsDoServidor: nome primeiro, depois IP, sem vazios nem repetidos', () {
+  test('hostsDoServidor: nome primeiro, depois IP, sem vazios nem repetidos',
+      () {
     expect(hostsDoServidor('SVC-SERVIDOR', '192.168.15.10'),
         ['SVC-SERVIDOR', '192.168.15.10']);
     expect(hostsDoServidor('', '192.168.15.10'), ['192.168.15.10']);
@@ -58,7 +59,8 @@ void main() {
     expect(plano.single.jaLigada, isFalse);
   });
 
-  test('letra salva ocupada por outra unidade: pega a livre de Z: para trás', () {
+  test('letra salva ocupada por outra unidade: pega a livre de Z: para trás',
+      () {
     final plano = planejarLetras(
       pastas: ['Documentos', 'RH'],
       hosts: ['SVC'],
@@ -66,8 +68,8 @@ void main() {
       salvas: const {'Documentos': 'Z:'},
       ocupadas: const {'C:', 'Y:'},
     );
-    expect(plano.map((p) => '${p.pasta}=${p.letra}'),
-        ['Documentos=X:', 'RH=W:']);
+    expect(
+        plano.map((p) => '${p.pasta}=${p.letra}'), ['Documentos=X:', 'RH=W:']);
   });
 
   test('sem letra livre, a pasta fica sem letra', () {
@@ -90,6 +92,24 @@ void main() {
           PlanoPasta('Fortes', 'Y:', false),
         ]),
         'Documentos=Z:;Fortes=Y:');
+  });
+
+  test('codigoDoNetUse lê o "erro de sistema" em português e inglês', () {
+    expect(
+        codigoDoNetUse(
+            'Erro de sistema 1223.\r\n\r\nA operação foi cancelada pelo usuário.'),
+        1223);
+    expect(codigoDoNetUse('System error 1326 has occurred.'), 1326);
+    expect(codigoDoNetUse('O comando foi concluído com êxito.'), -1);
+  });
+
+  test('precisaDeLogin: 1223 (Windows quis perguntar e não pôde) pede login',
+      () {
+    for (final c in [5, 86, 1219, 1223, 1244, 1312, 1326, 2202]) {
+      expect(precisaDeLogin(c), isTrue, reason: 'código $c');
+    }
+    expect(precisaDeLogin(53), isFalse);
+    expect(precisaDeLogin(-1), isFalse);
   });
 
   test('lerLetrasSalvas lê o formato antigo e o novo', () {

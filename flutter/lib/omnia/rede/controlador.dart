@@ -11,7 +11,14 @@ import 'package:flutter_hbb/omnia/rede/api.dart';
 import 'package:flutter_hbb/omnia/rede/modelos.dart';
 import 'package:flutter_hbb/omnia/rede/regras.dart';
 
-enum FaseRede { naoConfigurado, carregando, semContato, jaRegistrado, semRede, naRede }
+enum FaseRede {
+  naoConfigurado,
+  carregando,
+  semContato,
+  jaRegistrado,
+  semRede,
+  naRede
+}
 
 class OmniaRede extends ChangeNotifier {
   OmniaRede({
@@ -53,6 +60,9 @@ class OmniaRede extends ChangeNotifier {
   /// Senha já aplicada aqui mas ainda não guardada no cadastro.
   String? _senhaPendente;
   bool? _servicoInformado;
+
+  /// Situação do serviço na volta anterior desta execução (null = primeira).
+  bool? _servicoAnterior;
 
   /// No servidor das pastas: lê o IP da rede local e as pastas compartilhadas
   /// deste computador, para publicar no cadastro.
@@ -135,8 +145,8 @@ class OmniaRede extends ChangeNotifier {
     _atualizando = true;
     try {
       if (!_registrado) {
-        final r = await api!
-            .registrar(token: token, rustdeskId: id, nome: nomeOriginal, tipo: tipo);
+        final r = await api!.registrar(
+            token: token, rustdeskId: id, nome: nomeOriginal, tipo: tipo);
         if (r == 'ja_registrado') {
           fase = FaseRede.jaRegistrado;
           return;
@@ -204,10 +214,27 @@ class OmniaRede extends ChangeNotifier {
         acessoMasterAtivo = false;
         _senhaPendente = null;
         _servicoInformado = null;
+        _servicoAnterior = null;
         return;
       }
       final servico = await (servicoAtivo?.call() ?? Future.value(false));
-      if (marca != redeId) {
+      // A marca guarda a rede e se a senha foi aplicada com o serviço ativo
+      // ("r1|s") ou sem ele ("r1|n"; marca antiga "r1" conta como sem).
+      // Sem o serviço, a senha fica só na configuração do app; quando o
+      // serviço liga (ou religa nesta execução), ele não tem essa senha:
+      // troca e publica de novo para o master não ficar com uma senha que o
+      // computador não aceita.
+      final partes = marca.split('|');
+      final marcadaComServico = partes.length > 1 && partes[1] == 's';
+      final serviceLigou =
+          servico && (!marcadaComServico || _servicoAnterior == false);
+      _servicoAnterior = servico;
+      if (serviceLigou && marcadaComServico && partes.first == redeId) {
+        // Se a troca falhar nesta volta, a marca já diz "sem serviço" e a
+        // próxima volta tenta de novo.
+        await gravarMarca('$redeId|n');
+      }
+      if (partes.first != redeId || serviceLigou) {
         var senha = _senhaPendente;
         if (senha == null) {
           final nova = gerarSenha();
@@ -216,7 +243,7 @@ class OmniaRede extends ChangeNotifier {
         }
         await api!.informarAcesso(
             token: token, rustdeskId: id, senha: senha, servico: servico);
-        await gravarMarca(redeId);
+        await gravarMarca('$redeId|${servico ? 's' : 'n'}');
         _senhaPendente = null;
         _servicoInformado = servico;
       } else if (_servicoInformado != servico) {
@@ -285,7 +312,10 @@ class OmniaRede extends ChangeNotifier {
     notifyListeners();
     try {
       final e = await api!.responderConvite(
-          token: token, rustdeskId: meuRustdeskId(), conviteId: c.id, aceitar: aceitar);
+          token: token,
+          rustdeskId: meuRustdeskId(),
+          conviteId: c.id,
+          aceitar: aceitar);
       estado = e;
       fase = e.naRede ? FaseRede.naRede : FaseRede.semRede;
       return null;
@@ -346,7 +376,8 @@ class OmniaRede extends ChangeNotifier {
     if (api == null) return mensagemErro('sem_contato');
     if (redeId == null) return 'Este computador ainda não está numa rede.';
     try {
-      master = await api!.entrar(usuario: usuario, senha: senha, redeId: redeId);
+      master =
+          await api!.entrar(usuario: usuario, senha: senha, redeId: redeId);
       _lembrar = lembrar;
       await gravarRefreshMaster(lembrar ? master!.refreshToken : null);
       aviso = null;
@@ -455,7 +486,8 @@ class OmniaRede extends ChangeNotifier {
 
   Future<String?> editarMembro(String membroId,
           {required String nome, required String nivel}) =>
-      _acao((s) => api!.editarMembro(s, membroId, nome: nome.trim(), nivel: nivel));
+      _acao((s) =>
+          api!.editarMembro(s, membroId, nome: nome.trim(), nivel: nivel));
 
   Future<String?> trocarSenha(String membroId, String senha) =>
       _acao((s) => api!.trocarSenha(s, membroId, senha.trim()));

@@ -24,3 +24,21 @@ jobs:
     with:
       upload-artifact: true
       upload-tag: "omnia"
+
+  # Os instaladores agora saem como OMNIA-<versão>-...; os de nome antigo
+  # (rustdesk-...) saem do release, para ninguém baixar uma versão velha.
+  # Só roda depois que a compilação inteira deu certo.
+  limpar-nomes-antigos:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tirar do release "omnia" os arquivos com o nome antigo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release view omnia --repo "$REPO" --json assets --jq '.assets[].name' \
+            | grep '^rustdesk-' | while read -r nome; do
+                echo "removendo $nome"
+                gh release delete-asset omnia "$nome" --repo "$REPO" -y
+              done || true

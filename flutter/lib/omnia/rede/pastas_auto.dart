@@ -113,6 +113,22 @@ List<PlanoPasta> planejarLetras({
   return [for (final p in pastas) plano[p]!];
 }
 
+/// Código do "Erro de sistema N" do net use (português ou inglês); -1 se não
+/// houver.
+int codigoDoNetUse(String saida) {
+  final m =
+      RegExp(r'(?:erro de sistema|system error)\s+(\d+)', caseSensitive: false)
+          .firstMatch(saida);
+  return m == null ? -1 : int.parse(m.group(1)!);
+}
+
+/// Erros do Windows que significam "falta usuário e senha" (ou estão
+/// errados). O 1223 aparece quando o net use quis perguntar o login e não
+/// tinha onde: pelo túnel o servidor é 127.0.0.1, que não tem login guardado.
+const List<int> kErrosDeLogin = [5, 86, 1219, 1223, 1244, 1312, 1326, 2202];
+
+bool precisaDeLogin(int codigo) => kErrosDeLogin.contains(codigo);
+
 /// Plano -> "Documentos=Z:;Fortes=Y:" (pastas sem letra ficam de fora).
 String textoDasLetras(List<PlanoPasta> plano) => plano
     .where((p) => p.letra != null)

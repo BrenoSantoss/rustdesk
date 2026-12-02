@@ -34,9 +34,14 @@ class OmniaRail extends StatelessWidget {
     final p = OmniaPalette.of(context);
     return Container(
       width: compact ? 64 : 196,
-      color: p.rail,
+      // Linha fina à direita: no claro o menu e o fundo são próximos.
+      decoration: BoxDecoration(
+        color: p.rail,
+        border: Border(right: BorderSide(color: p.railLine)),
+      ),
       padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
-      // O menu é escuro: o que vier sem cor própria (rodapé) sai claro.
+      // O menu tem cores próprias (claro no tema claro, grafite no escuro):
+      // o que vier sem cor (rodapé) usa a do menu.
       child: DefaultTextStyle.merge(
         style: TextStyle(color: p.railText),
         child: IconTheme.merge(

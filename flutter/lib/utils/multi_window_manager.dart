@@ -417,6 +417,10 @@ class RustDeskMultiWindowManager {
     return MultiWindowCallResult(wnds[0], res);
   }
 
+  /// OMNIA: as janelas abertas de um tipo (ex.: o túnel das pastas).
+  List<int> janelasDoTipo(WindowType type) =>
+      List.of(_findWindowsByType(type));
+
   List<int> _findWindowsByType(WindowType type) {
     switch (type) {
       case WindowType.Main:

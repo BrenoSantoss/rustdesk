@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-const sessao = SessaoMaster(accessToken: 'acesso', refreshToken: 'r', expiraEm: null);
+const sessao =
+    SessaoMaster(accessToken: 'acesso', refreshToken: 'r', expiraEm: null);
 
 DispositivoRede pc(String id, {bool acesso = true, bool servico = true}) =>
     DispositivoRede(
@@ -30,11 +31,20 @@ class FakeApi extends OmniaRedeApi {
   FakeApi() : super(url: 'https://x', anonKey: 'y');
 
   EstadoAparelho estado = const EstadoAparelho(
-      registrado: true, redeId: 'r1', redeNome: 'GS', usuario: 'joao', nivel: 'usuario');
+      registrado: true,
+      redeId: 'r1',
+      redeNome: 'GS',
+      usuario: 'joao',
+      nivel: 'usuario');
   final informados = <({String? senha, bool servico})>[];
   Object? erroInformar;
   Painel painelResposta = const Painel(
-      redeId: 'r1', redeNome: 'GS', euId: 'm1', membros: [], dispositivos: [], convites: []);
+      redeId: 'r1',
+      redeNome: 'GS',
+      euId: 'm1',
+      membros: [],
+      dispositivos: [],
+      convites: []);
   final senhasPedidas = <String>[];
 
   @override
@@ -113,7 +123,8 @@ class Cenario {
 
 void main() {
   group('regras', () {
-    test('gerarSenhaAcesso: 24 letras e números, com maiúscula, minúscula e número',
+    test(
+        'gerarSenhaAcesso: 24 letras e números, com maiúscula, minúscula e número',
         () {
       final vistas = <String>{};
       for (var i = 0; i < 50; i++) {
@@ -128,7 +139,8 @@ void main() {
       expect(vistas.length, 50);
     });
 
-    test('compartilhamentoDeDisco: tipo 0 ou sem tipo é pasta; impressora não', () {
+    test('compartilhamentoDeDisco: tipo 0 ou sem tipo é pasta; impressora não',
+        () {
       expect(compartilhamentoDeDisco('Path=C:\\Documentos\nType=0'), isTrue);
       expect(compartilhamentoDeDisco(''), isTrue);
       expect(compartilhamentoDeDisco('Path=HP\nType=1'), isFalse);
@@ -142,7 +154,8 @@ void main() {
   });
 
   group('aplicar o acesso master no computador', () {
-    test('grava a senha antes das opções e libera tudo, com aviso na tela', () async {
+    test('grava a senha antes das opções e libera tudo, com aviso na tela',
+        () async {
       final passos = <String>[];
       final erro = await applyMasterAccess(
         password: 'Abc12345xyz',
@@ -154,13 +167,15 @@ void main() {
       );
       expect(erro, isNull);
       expect(passos.first, 'senha:Abc12345xyz');
-      expect(passos, containsAll([
-        'approve-mode=password',
-        'verification-method=use-permanent-password',
-        'access-mode=full',
-        'allow-remote-config-modification=Y',
-        'allow-hide-cm=',
-      ]));
+      expect(
+          passos,
+          containsAll([
+            'approve-mode=password',
+            'verification-method=use-permanent-password',
+            'access-mode=full',
+            'allow-remote-config-modification=Y',
+            'allow-hide-cm=',
+          ]));
     });
 
     test('se a senha não grava, não mexe nas opções', () async {
@@ -177,15 +192,24 @@ void main() {
 
   group('modelos e chamadas', () {
     test('DispositivoRede lê acesso_master e servico_ativo', () {
-      final d = DispositivoRede.fromJson(
-          {'id': 'd', 'rustdesk_id': '1', 'acesso_master': true, 'servico_ativo': false});
+      final d = DispositivoRede.fromJson({
+        'id': 'd',
+        'rustdesk_id': '1',
+        'acesso_master': true,
+        'servico_ativo': false
+      });
       expect(d.acessoMaster, isTrue);
       expect(d.servicoAtivo, isFalse);
     });
 
     test('PastasDaRede lê o nome do Windows do servidor', () {
       final p = PastasDaRede.fromJson({
-        'servidor': {'rustdesk_id': '9', 'nome': 'Servidor', 'host': 'SVC-SERVIDOR', 'pastas': ['Documentos']}
+        'servidor': {
+          'rustdesk_id': '9',
+          'nome': 'Servidor',
+          'host': 'SVC-SERVIDOR',
+          'pastas': ['Documentos']
+        }
       })!;
       expect(p.host, 'SVC-SERVIDOR');
     });
@@ -203,10 +227,15 @@ void main() {
               headers: {'content-type': 'application/json'});
         }),
       );
-      await api.informarAcesso(token: 'tok', rustdeskId: '1', senha: 'S1', servico: true);
+      await api.informarAcesso(
+          token: 'tok', rustdeskId: '1', senha: 'S1', servico: true);
       expect(pedidos.last.url.path, '/rest/v1/rpc/omnia_informar_acesso');
-      expect(jsonDecode(pedidos.last.body),
-          {'p_token': 'tok', 'p_rustdesk_id': '1', 'p_senha': 'S1', 'p_servico': true});
+      expect(jsonDecode(pedidos.last.body), {
+        'p_token': 'tok',
+        'p_rustdesk_id': '1',
+        'p_senha': 'S1',
+        'p_servico': true
+      });
       final s = await api.senhaDe(sessao, '1');
       expect(s, 'Xy9secreta');
       expect(pedidos.last.url.path, '/rest/v1/rpc/omnia_senha_de');
@@ -216,17 +245,19 @@ void main() {
   });
 
   group('controlador', () {
-    test('ao entrar na rede: aplica uma senha, publica a mesma e marca', () async {
+    test('ao entrar na rede: aplica uma senha, publica a mesma e marca',
+        () async {
       final c = Cenario();
       await c.rede.iniciar();
       expect(c.aplicadas, ['Senha1']);
       expect(c.api.informados.single, (senha: 'Senha1', servico: true));
-      expect(c.marca, 'r1');
+      expect(c.marca, 'r1|s');
       expect(c.rede.acessoMasterAtivo, isTrue);
       c.rede.parar();
     });
 
-    test('se a publicação falha, publica a mesma senha depois sem aplicar outra',
+    test(
+        'se a publicação falha, publica a mesma senha depois sem aplicar outra',
         () async {
       final c = Cenario();
       c.api.erroInformar = OmniaRedeErro('sem_contato');
@@ -235,7 +266,7 @@ void main() {
       await c.rede.atualizar();
       expect(c.aplicadas, ['Senha1']);
       expect(c.api.informados.single.senha, 'Senha1');
-      expect(c.marca, 'r1');
+      expect(c.marca, 'r1|s');
       c.rede.parar();
     });
 
@@ -248,8 +279,9 @@ void main() {
       c.rede.parar();
     });
 
-    test('já marcado: não troca a senha; só avisa o serviço quando muda', () async {
-      final c = Cenario()..marca = 'r1';
+    test('já marcado: não troca a senha; só avisa o serviço quando muda',
+        () async {
+      final c = Cenario()..marca = 'r1|s';
       await c.rede.iniciar();
       await c.rede.atualizar();
       expect(c.aplicadas, isEmpty);
@@ -261,8 +293,80 @@ void main() {
       c.rede.parar();
     });
 
-    test('fora da rede apaga a marca', () async {
+    test(
+        'aplicada com o serviço parado: quando o serviço liga, troca a senha '
+        'e publica de novo (o caso do servidor)', () async {
+      final c = Cenario()..servico = false;
+      await c.rede.iniciar();
+      expect(c.aplicadas, ['Senha1']);
+      expect(c.marca, 'r1|n');
+      c.servico = true;
+      await c.rede.atualizar();
+      expect(c.aplicadas, ['Senha1', 'Senha2']);
+      expect(c.api.informados.last, (senha: 'Senha2', servico: true));
+      expect(c.marca, 'r1|s');
+      await c.rede.atualizar();
+      expect(c.aplicadas.length, 2, reason: 'não troca de novo');
+      c.rede.parar();
+    });
+
+    test(
+        'marca antiga (sem a situação do serviço) com serviço ativo troca uma vez',
+        () async {
       final c = Cenario()..marca = 'r1';
+      await c.rede.iniciar();
+      expect(c.aplicadas, ['Senha1']);
+      expect(c.marca, 'r1|s');
+      c.rede.parar();
+    });
+
+    test('marca antiga com o serviço parado espera o serviço ligar', () async {
+      final c = Cenario()
+        ..marca = 'r1'
+        ..servico = false;
+      await c.rede.iniciar();
+      expect(c.aplicadas, isEmpty);
+      expect(c.api.informados.single, (senha: null, servico: false));
+      c.servico = true;
+      await c.rede.atualizar();
+      expect(c.aplicadas, ['Senha1']);
+      expect(c.marca, 'r1|s');
+      c.rede.parar();
+    });
+
+    test('serviço desliga e liga de novo na mesma execução: troca a senha',
+        () async {
+      final c = Cenario()..marca = 'r1|s';
+      await c.rede.iniciar();
+      c.servico = false;
+      await c.rede.atualizar();
+      c.servico = true;
+      await c.rede.atualizar();
+      expect(c.aplicadas, ['Senha1']);
+      expect(c.api.informados.last, (senha: 'Senha1', servico: true));
+      c.rede.parar();
+    });
+
+    test('serviço religou e a gravação falhou: tenta de novo na volta seguinte',
+        () async {
+      final c = Cenario()..marca = 'r1|s';
+      await c.rede.iniciar();
+      c.servico = false;
+      await c.rede.atualizar();
+      c
+        ..servico = true
+        ..erroAplicar = 'serviço ainda subindo';
+      await c.rede.atualizar();
+      expect(c.aplicadas, isEmpty);
+      c.erroAplicar = null;
+      await c.rede.atualizar();
+      expect(c.aplicadas, ['Senha2']);
+      expect(c.marca, 'r1|s');
+      c.rede.parar();
+    });
+
+    test('fora da rede apaga a marca', () async {
+      final c = Cenario()..marca = 'r1|s';
       c.api.estado = const EstadoAparelho(registrado: true);
       await c.rede.iniciar();
       expect(c.marca, '');
@@ -271,11 +375,16 @@ void main() {
       c.rede.parar();
     });
 
-    test('master logado pega a senha só de computador da rede com acesso pronto',
+    test(
+        'master logado pega a senha só de computador da rede com acesso pronto',
         () async {
-      final c = Cenario()..marca = 'r1';
+      final c = Cenario()..marca = 'r1|s';
       c.api.estado = const EstadoAparelho(
-          registrado: true, redeId: 'r1', redeNome: 'GS', usuario: 'breno', nivel: 'master');
+          registrado: true,
+          redeId: 'r1',
+          redeNome: 'GS',
+          usuario: 'breno',
+          nivel: 'master');
       c.api.painelResposta = Painel(
           redeId: 'r1',
           redeNome: 'GS',

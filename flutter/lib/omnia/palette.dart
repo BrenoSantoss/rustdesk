@@ -1,13 +1,19 @@
 // OMNIA: cores da interface.
 //
-// Paleta A, "azul institucional" (escolhida em 01/12/2026): menu lateral
-// azul-marinho escuro, conteúdo claro e botões azuis. O tema escuro segue a
-// mesma ideia com fundos mais escuros.
+// Paleta "ardósia e cobalto" (02/12/2026, evolução da A azul institucional):
+// superfícies neutras, um azul só de destaque, contraste WCAG 2.2 AA testado
+// em test/omnia_palette_test.dart.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/omnia/intranet_state.dart';
 
 const String kOmniaFont = 'IBMPlexSans';
+
+/// Azul cobalto da marca: botão cheio no claro e fundo da logo.
+const Color kOmniaCobalto = Color(0xFF2457D6);
+
+/// Branco da marca (anel da logo, texto sobre o cobalto).
+const Color kOmniaBranco = Color(0xFFFFFFFF);
 
 class OmniaPalette {
   const OmniaPalette({
@@ -80,56 +86,59 @@ class OmniaPalette {
   final Color off;
   final Color idle;
 
+  // Paleta "ardósia e cobalto" (02/12/2026): superfícies neutras em cinza
+  // ardósia, um único azul cobalto de destaque. No claro o menu também é
+  // claro; no escuro, grafite.
   static const OmniaPalette light = OmniaPalette(
-    bg: Color(0xFFF4F6FA),
-    rail: Color(0xFF13233D),
-    railOn: Color(0xFF22385C),
-    railText: Color(0xFFB9C4D6),
-    railTextOn: Color(0xFFFFFFFF),
-    railAccent: Color(0xFF4F8CFF),
-    railLine: Color(0xFF22385C),
+    bg: Color(0xFFF6F7F9),
+    rail: Color(0xFFEEF1F5),
+    railOn: Color(0xFFE1E8F7),
+    railText: Color(0xFF475467),
+    railTextOn: Color(0xFF101828),
+    railAccent: Color(0xFF2457D6),
+    railLine: Color(0xFFDDE2E9),
     panel: Color(0xFFFFFFFF),
-    panel2: Color(0xFFF1F4F8),
-    line: Color(0xFFE2E7EF),
+    panel2: Color(0xFFF2F4F7),
+    line: Color(0xFFE4E7EC),
     text: Color(0xFF101828),
-    muted: Color(0xFF5B667A),
-    primary: Color(0xFF1F5BD8),
+    muted: Color(0xFF536175),
+    primary: Color(0xFF2457D6),
     onPrimary: Color(0xFFFFFFFF),
-    ok: Color(0xFF17803F),
-    okSoft: Color(0xFFE3F3EA),
-    warn: Color(0xFF9A6A00),
-    warnSoft: Color(0xFFFBF1D6),
-    off: Color(0xFFB3372F),
-    idle: Color(0xFF8290A3),
-    primaryText: Color(0xFF1F5BD8),
-    primarySoft: Color(0xFFEAF1FE),
-    focus: Color(0xFF1F5BD8),
+    ok: Color(0xFF15803D),
+    okSoft: Color(0xFFE6F4EC),
+    warn: Color(0xFF946200),
+    warnSoft: Color(0xFFFBF3DC),
+    off: Color(0xFFB42318),
+    idle: Color(0xFF868FA0),
+    primaryText: Color(0xFF2457D6),
+    primarySoft: Color(0xFFEBF0FC),
+    focus: Color(0xFF2457D6),
   );
 
   static const OmniaPalette dark = OmniaPalette(
-    bg: Color(0xFF0D1522),
-    rail: Color(0xFF0A111C),
-    railOn: Color(0xFF1A2A44),
-    railText: Color(0xFF93A1B8),
+    bg: Color(0xFF0E1116),
+    rail: Color(0xFF0A0C10),
+    railOn: Color(0xFF1A2030),
+    railText: Color(0xFF98A2B3),
     railTextOn: Color(0xFFFFFFFF),
-    railAccent: Color(0xFF4F8CFF),
-    railLine: Color(0xFF1A2A44),
-    panel: Color(0xFF131D2D),
-    panel2: Color(0xFF1A2638),
-    line: Color(0xFF243349),
-    text: Color(0xFFE6EBF2),
-    muted: Color(0xFF93A1B8),
-    primary: Color(0xFF2F6BDB),
+    railAccent: Color(0xFF6E9BFF),
+    railLine: Color(0xFF1A2030),
+    panel: Color(0xFF151A22),
+    panel2: Color(0xFF1C222C),
+    line: Color(0xFF272F3B),
+    text: Color(0xFFE6E9EE),
+    muted: Color(0xFF98A2B3),
+    primary: Color(0xFF3567E0),
     onPrimary: Color(0xFFFFFFFF),
-    ok: Color(0xFF3CC47F),
-    okSoft: Color(0xFF15352A),
-    warn: Color(0xFFF2B33D),
-    warnSoft: Color(0xFF3A2F12),
-    off: Color(0xFFEF5B5B),
-    idle: Color(0xFF66778F),
-    primaryText: Color(0xFF7AA7FF),
-    primarySoft: Color(0xFF1B2F52),
-    focus: Color(0xFF7AA7FF),
+    ok: Color(0xFF3FBF7F),
+    okSoft: Color(0xFF12301F),
+    warn: Color(0xFFE9B949),
+    warnSoft: Color(0xFF33290F),
+    off: Color(0xFFF06A6A),
+    idle: Color(0xFF6B7686),
+    primaryText: Color(0xFF8AB0FF),
+    primarySoft: Color(0xFF1B2A47),
+    focus: Color(0xFF8AB0FF),
   );
 
   static OmniaPalette of(BuildContext context) =>

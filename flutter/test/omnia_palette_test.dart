@@ -4,26 +4,26 @@ import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('paleta clara (A, azul institucional) com os valores escolhidos', () {
+  test('paleta clara (ardósia e cobalto) com os valores escolhidos', () {
     const p = OmniaPalette.light;
-    expect(p.bg, const Color(0xFFF4F6FA));
-    expect(p.rail, const Color(0xFF13233D));
-    expect(p.railOn, const Color(0xFF22385C));
-    expect(p.railAccent, const Color(0xFF4F8CFF));
+    expect(p.bg, const Color(0xFFF6F7F9));
+    expect(p.rail, const Color(0xFFEEF1F5));
+    expect(p.railOn, const Color(0xFFE1E8F7));
+    expect(p.railAccent, const Color(0xFF2457D6));
     expect(p.text, const Color(0xFF101828));
-    expect(p.primary, const Color(0xFF1F5BD8));
+    expect(p.primary, const Color(0xFF2457D6));
     expect(p.onPrimary, const Color(0xFFFFFFFF));
-    expect(p.ok, const Color(0xFF17803F));
+    expect(p.ok, const Color(0xFF15803D));
   });
 
-  test('paleta escura (A) com os valores escolhidos', () {
+  test('paleta escura (ardósia e cobalto) com os valores escolhidos', () {
     const p = OmniaPalette.dark;
-    expect(p.bg, const Color(0xFF0D1522));
-    expect(p.rail, const Color(0xFF0A111C));
-    expect(p.text, const Color(0xFFE6EBF2));
-    expect(p.primary, const Color(0xFF2F6BDB));
+    expect(p.bg, const Color(0xFF0E1116));
+    expect(p.rail, const Color(0xFF0A0C10));
+    expect(p.text, const Color(0xFFE6E9EE));
+    expect(p.primary, const Color(0xFF3567E0));
     expect(p.onPrimary, const Color(0xFFFFFFFF));
-    expect(p.ok, const Color(0xFF3CC47F));
+    expect(p.ok, const Color(0xFF3FBF7F));
   });
 
   test('contraste de branco com preto é 21', () {
