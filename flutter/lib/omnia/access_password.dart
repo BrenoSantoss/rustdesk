@@ -11,6 +11,7 @@ import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/omnia/access_password_rules.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
+import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:get/get.dart';
 
 class OmniaAccess {
@@ -168,7 +169,23 @@ class _OmniaAccessRowState extends State<OmniaAccessRow> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+        listenable: OmniaRedeApp.rede, builder: (context, _) => _linha(context));
+  }
+
+  Widget _linha(BuildContext context) {
     final p = OmniaPalette.of(context);
+    // Na rede, a senha é a do acesso master: trocar aqui cortaria o master.
+    if (OmniaRedeApp.rede.acessoMasterAtivo) {
+      return Row(children: [
+        Icon(Icons.verified_user_outlined, size: 14, color: p.railText),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text('Acesso master ativo',
+              style: TextStyle(fontSize: 12, color: p.railText)),
+        ),
+      ]);
+    }
     final isSet = _set ?? false;
     return Row(children: [
       Expanded(

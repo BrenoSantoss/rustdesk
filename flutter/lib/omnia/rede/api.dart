@@ -184,6 +184,22 @@ class OmniaRedeApi {
     return PastasDaRede.fromJson(_mapa(r));
   }
 
+  /// O computador guarda a senha do acesso master (null = mantém a que está)
+  /// e diz se o serviço do OMNIA está ativo nele.
+  Future<void> informarAcesso({
+    required String token,
+    required String rustdeskId,
+    String? senha,
+    required bool servico,
+  }) async {
+    await _rpc('omnia_informar_acesso', {
+      'p_token': token,
+      'p_rustdesk_id': rustdeskId,
+      'p_senha': senha,
+      'p_servico': servico,
+    });
+  }
+
   // Login do master ---------------------------------------------------------
 
   Future<SessaoMaster> entrar({
@@ -269,6 +285,14 @@ class OmniaRedeApi {
   Future<void> liberarId(SessaoMaster s, String rustdeskId) async {
     await _rpc('omnia_liberar_id', {'p_rustdesk_id': rustdeskId},
         bearer: s.accessToken);
+  }
+
+  /// Senha do acesso master de um computador da rede (só o master lê).
+  Future<String> senhaDe(SessaoMaster s, String rustdeskId) async {
+    final r = await _rpc('omnia_senha_de', {'p_rustdesk_id': rustdeskId},
+        bearer: s.accessToken);
+    if (r is String && r.isNotEmpty) return r;
+    throw OmniaRedeErro('sem_acesso_master');
   }
 
   Future<void> removerAparelho(SessaoMaster s, String dispositivoId) async {

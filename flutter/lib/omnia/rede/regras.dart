@@ -60,6 +60,47 @@ String gerarToken([Random? r]) {
   return base64Url.encode(bytes).replaceAll('=', '');
 }
 
+/// Situação do acesso master de um computador, para a lista do master.
+/// (texto, nível): 0 = pronto, 1 = entra sem administrador (OMNIA não
+/// instalado nele), 2 = ainda não liberado.
+(String, int) situacaoAcesso(DispositivoRede d) {
+  if (!d.acessoMaster) return ('Aguardando abrir o OMNIA novo', 2);
+  if (!d.servicoAtivo) {
+    return ('Acesso sem administrador: o OMNIA dele não está instalado', 1);
+  }
+  return ('Acesso master pronto', 0);
+}
+
+const String _kLetrasSenha =
+    'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+
+/// Senha de acesso master de um computador: 24 letras e números (sem os que
+/// se confundem, como O e 0), sempre com maiúscula, minúscula e número.
+String gerarSenhaAcesso([Random? r]) {
+  final rnd = r ?? Random.secure();
+  while (true) {
+    final s = List.generate(
+        24, (_) => _kLetrasSenha[rnd.nextInt(_kLetrasSenha.length)]).join();
+    if (RegExp(r'[A-Z]').hasMatch(s) &&
+        RegExp(r'[a-z]').hasMatch(s) &&
+        RegExp(r'\d').hasMatch(s)) {
+      return s;
+    }
+  }
+}
+
+/// Dados de um compartilhamento no registro (linhas "Chave=valor"): só os
+/// de disco (Type=0, ou sem tipo) são pastas; impressoras e especiais não.
+bool compartilhamentoDeDisco(String dados) {
+  for (final linha in dados.split(RegExp(r'[\r\n\x00]+'))) {
+    final t = linha.trim();
+    if (t.toLowerCase().startsWith('type=')) {
+      return int.tryParse(t.substring(5).trim()) == 0;
+    }
+  }
+  return true;
+}
+
 /// Nomes das pastas compartilhadas, um por linha (saída do Win32_Share).
 /// Tira linhas vazias, compartilhamentos administrativos (terminam em $) e
 /// repetidos.
@@ -150,6 +191,10 @@ const Map<String, String> _mensagens = {
   'nao_compartilha':
       'Este computador não está marcado para compartilhar as pastas da rede.',
   'pastas_invalidas': 'A lista de pastas veio com um formato inválido.',
+  'fora_da_rede': 'Este computador não está numa rede.',
+  'senha_invalida': 'A senha de acesso veio com um formato inválido.',
+  'sem_acesso_master':
+      'Esse computador ainda não liberou o acesso master. Abra o OMNIA novo nele.',
 };
 
 /// Mensagem em português para um código de erro do cadastro.

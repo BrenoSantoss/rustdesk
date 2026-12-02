@@ -9,6 +9,7 @@ IntranetSnapshot snap({
   bool tunnelOpen = false,
   bool folderMapped = true,
   bool folderSupported = true,
+  bool inNetwork = false,
 }) =>
     IntranetSnapshot(
       configured: configured,
@@ -16,6 +17,7 @@ IntranetSnapshot snap({
       tunnelOpen: tunnelOpen,
       folderMapped: folderMapped,
       folderSupported: folderSupported,
+      inNetwork: inNetwork,
     );
 
 void main() {
@@ -44,6 +46,14 @@ void main() {
           'Informe o ID e o IP do servidor em Configurar');
     });
 
+    test('na rede, sem servidor das pastas marcado: espera, sem Configurar', () {
+      final v = describeIntranet(snap(configured: false, inNetwork: true));
+      expect(v.headline, 'Aguardando o servidor das pastas');
+      expect(v.primaryAction, IntranetAction.none);
+      expect(v.checks.single.label,
+          'O master marca qual computador compartilha as pastas');
+    });
+
     test('na empresa com pasta', () {
       final v = describeIntranet(snap());
       expect(v.dots, [DotState.ok, DotState.ok, DotState.ok]);
@@ -53,14 +63,14 @@ void main() {
       expect(v.checks.map((c) => c.label).toList(), [
         'Servidor ligado',
         'Você está na empresa',
-        'Pasta Documentos conectada',
+        'Pastas da rede conectadas',
       ]);
     });
 
     test('na empresa sem pasta', () {
       final v = describeIntranet(snap(folderMapped: false));
       expect(v.dots[2], DotState.warn);
-      expect(v.checks[2].label, 'Pasta Documentos não conectada');
+      expect(v.checks[2].label, 'Pastas da rede não conectadas');
       expect(v.primaryAction, IntranetAction.connectFolder);
     });
 

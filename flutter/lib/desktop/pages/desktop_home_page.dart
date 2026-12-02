@@ -559,6 +559,19 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   Widget buildHelpCards(String updateUrl) {
+    // OMNIA: serviço parado = ninguém acessa este computador e o master perde
+    // o acesso. Mostra sempre, com o botão para ligar de novo.
+    if (isWindows &&
+        bind.mainIsInstalled() &&
+        !bind.isOutgoingOnly() &&
+        svcStopped.value) {
+      return buildInstallCard(
+          "",
+          "O OMNIA está parado neste computador. Sem ele, ninguém acessa este computador.",
+          "Ativar", () async {
+        await start_service(true);
+      });
+    }
     if (isWindows &&
         !bind.isDisableInstallation() &&
         bind.mainIsInstalled() &&

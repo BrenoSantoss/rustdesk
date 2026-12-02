@@ -41,6 +41,7 @@ import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
 import 'models/model.dart';
 import 'models/platform_model.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
+import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 
 import 'package:flutter_hbb/native/win32.dart'
     if (dart.library.html) 'package:flutter_hbb/web/win32.dart';
@@ -406,6 +407,11 @@ class MyTheme {
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(color: OmniaPalette.light.line),
             ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide:
+                  BorderSide(color: OmniaPalette.light.focus, width: 2),
+            ),
           )
         : null,
     textTheme: TextTheme(
@@ -426,34 +432,46 @@ class MyTheme {
     splashColor: (isDesktop || isWebDesktop) ? Colors.transparent : null,
     highlightColor: (isDesktop || isWebDesktop) ? Colors.transparent : null,
     splashFactory: (isDesktop || isWebDesktop) ? NoSplash.splashFactory : null,
+    // OMNIA: anel de foco visível em todos os botões (teclado).
+    focusColor: OmniaPalette.light.primarySoft,
     textButtonTheme: (isDesktop || isWebDesktop)
         ? TextButtonThemeData(
-            style: TextButton.styleFrom(
-              splashFactory: NoSplash.splashFactory,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18.0),
-              ),
-            ),
+            style: comFoco(
+                TextButton.styleFrom(
+                  splashFactory: NoSplash.splashFactory,
+                  foregroundColor: OmniaPalette.light.primaryText,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+                  ),
+                ),
+                OmniaPalette.light),
           )
         : mobileTextButtonTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: OmniaPalette.light.primary,
-        foregroundColor: OmniaPalette.light.onPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
-        ),
-      ),
+      style: comFoco(
+          ElevatedButton.styleFrom(
+            backgroundColor: OmniaPalette.light.primary,
+            foregroundColor: OmniaPalette.light.onPrimary,
+            disabledBackgroundColor: OmniaPalette.light.panel2,
+            disabledForegroundColor: OmniaPalette.light.muted,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+            ),
+          ),
+          OmniaPalette.light),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        backgroundColor: OmniaPalette.light.panel,
-        foregroundColor: OmniaPalette.light.text,
-        side: BorderSide(color: OmniaPalette.light.line),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
-        ),
-      ),
+      style: comFoco(
+          OutlinedButton.styleFrom(
+            backgroundColor: OmniaPalette.light.panel,
+            foregroundColor: OmniaPalette.light.text,
+            disabledForegroundColor: OmniaPalette.light.muted,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+            ),
+          ),
+          OmniaPalette.light,
+          lado: BorderSide(color: OmniaPalette.light.line)),
     ),
     switchTheme: switchTheme(),
     radioTheme: radioTheme(),
@@ -515,6 +533,10 @@ class MyTheme {
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(color: OmniaPalette.dark.line),
             ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: OmniaPalette.dark.focus, width: 2),
+            ),
           )
         : null,
     textTheme: TextTheme(
@@ -540,39 +562,47 @@ class MyTheme {
     splashColor: (isDesktop || isWebDesktop) ? Colors.transparent : null,
     highlightColor: (isDesktop || isWebDesktop) ? Colors.transparent : null,
     splashFactory: (isDesktop || isWebDesktop) ? NoSplash.splashFactory : null,
+    // OMNIA: anel de foco visível em todos os botões (teclado).
+    focusColor: OmniaPalette.dark.primarySoft,
     textButtonTheme: (isDesktop || isWebDesktop)
         ? TextButtonThemeData(
-            style: TextButton.styleFrom(
-              splashFactory: NoSplash.splashFactory,
-              disabledForegroundColor: Colors.white70,
-              foregroundColor: Colors.white70,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18.0),
-              ),
-            ),
+            style: comFoco(
+                TextButton.styleFrom(
+                  splashFactory: NoSplash.splashFactory,
+                  disabledForegroundColor: OmniaPalette.dark.muted,
+                  foregroundColor: OmniaPalette.dark.primaryText,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+                  ),
+                ),
+                OmniaPalette.dark),
           )
         : mobileTextButtonTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: OmniaPalette.dark.primary,
-        foregroundColor: OmniaPalette.dark.onPrimary,
-        disabledForegroundColor: Colors.white70,
-        disabledBackgroundColor: Colors.white10,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
-        ),
-      ),
+      style: comFoco(
+          ElevatedButton.styleFrom(
+            backgroundColor: OmniaPalette.dark.primary,
+            foregroundColor: OmniaPalette.dark.onPrimary,
+            disabledForegroundColor: OmniaPalette.dark.muted,
+            disabledBackgroundColor: OmniaPalette.dark.panel2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+            ),
+          ),
+          OmniaPalette.dark),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        backgroundColor: OmniaPalette.dark.panel,
-        side: BorderSide(color: OmniaPalette.dark.line),
-        disabledForegroundColor: Colors.white70,
-        foregroundColor: OmniaPalette.dark.text,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
-        ),
-      ),
+      style: comFoco(
+          OutlinedButton.styleFrom(
+            backgroundColor: OmniaPalette.dark.panel,
+            disabledForegroundColor: OmniaPalette.dark.muted,
+            foregroundColor: OmniaPalette.dark.text,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+            ),
+          ),
+          OmniaPalette.dark,
+          lado: BorderSide(color: OmniaPalette.dark.line)),
     ),
     switchTheme: switchTheme(),
     radioTheme: radioTheme(),
@@ -2648,6 +2678,15 @@ connect(BuildContext context, String id,
     } catch (_) {}
   }
   id = id.replaceAll(' ', '');
+  // OMNIA: o master logado entra nos computadores da rede sem digitar senha.
+  // A senha vem do cadastro a cada conexão e não fica salva neste computador.
+  if (password == null || password.isEmpty) {
+    final senha = await OmniaRedeApp.rede.senhaParaConectar(id);
+    if (senha != null) {
+      password = senha;
+      isSharedPassword = true;
+    }
+  }
   final oldId = id;
   id = await bind.mainHandleRelayId(id: id);
   forceRelay = id != oldId || forceRelay;

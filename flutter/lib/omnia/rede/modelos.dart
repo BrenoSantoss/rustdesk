@@ -122,6 +122,8 @@ class DispositivoRede {
     required this.membroUsuario,
     required this.compartilhaPastas,
     required this.vistoEm,
+    this.acessoMaster = false,
+    this.servicoAtivo = false,
   });
 
   final String id;
@@ -133,6 +135,12 @@ class DispositivoRede {
   final String? membroUsuario;
   final bool compartilhaPastas;
   final DateTime? vistoEm;
+
+  /// O computador já gerou e guardou a senha que o master usa para entrar.
+  final bool acessoMaster;
+
+  /// O OMNIA dele roda como serviço (acesso de administrador e tela de login).
+  final bool servicoAtivo;
 
   /// Apelido do master; senão o nome do Windows; senão o ID.
   String get nomeMostrado => apelido.isNotEmpty
@@ -149,6 +157,8 @@ class DispositivoRede {
         membroUsuario: _textoOuNulo(j['membro_usuario']),
         compartilhaPastas: _sim(j['compartilha_pastas']),
         vistoEm: _data(j['visto_em']),
+        acessoMaster: _sim(j['acesso_master']),
+        servicoAtivo: _sim(j['servico_ativo']),
       );
 }
 
@@ -203,10 +213,14 @@ class PastasDaRede {
     required this.ipLan,
     required this.pastas,
     this.atualizadoEm,
+    this.host = '',
   });
 
   final String servidorId;
   final String servidorNome;
+
+  /// Nome do Windows do servidor (ex.: SVC-SERVIDOR), para \\SVC-SERVIDOR\pasta.
+  final String host;
 
   /// IP do servidor na rede da empresa (vazio até ele publicar).
   final String ipLan;
@@ -225,6 +239,7 @@ class PastasDaRede {
       ipLan: _texto(m['ip_lan']),
       pastas: pastas is List ? pastas.whereType<String>().toList() : const [],
       atualizadoEm: _data(m['atualizado_em']),
+      host: _texto(m['host']),
     );
   }
 }

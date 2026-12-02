@@ -44,6 +44,7 @@ import '../common/widgets/dialog.dart';
 import 'input_model.dart';
 import 'platform_model.dart';
 import 'package:flutter_hbb/utils/scale.dart';
+import 'package:flutter_hbb/omnia/qualidade.dart';
 
 import 'package:flutter_hbb/generated_bridge.dart'
     if (dart.library.html) 'package:flutter_hbb/web/bridge.dart';
@@ -1372,6 +1373,10 @@ class FfiModel with ChangeNotifier {
     _pi.hostname = evt['hostname'];
     _pi.platform = evt['platform'];
     _pi.sasEnabled = evt['sas_enabled'] == 'true';
+    // OMNIA: imagem "Ótima" uma vez por computador acessado.
+    if (!isCache && parent.target?.connType == ConnType.defaultConn) {
+      omniaQualidadeNaSessao(parent.target!.sessionId, peerId);
+    }
     final currentDisplay = int.parse(evt['current_display']);
     if (_pi.primaryDisplay == kInvalidDisplayIndex) {
       _pi.primaryDisplay = currentDisplay;

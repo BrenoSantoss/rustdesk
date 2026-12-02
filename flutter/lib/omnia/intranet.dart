@@ -1,18 +1,24 @@
-// OMNIA: intranet da empresa.
+// OMNIA: pastas da empresa.
 //
-// O servidor da empresa compartilha pastas pelo Windows (SMB). Este modulo
-// liga essas pastas como unidades (ex.: Documentos = A:):
-//   - na rede da empresa: direto pelo IP local do servidor;
-//   - fora da empresa: por um tunel criptografado do proprio OMNIA ate o
-//     servidor (porta local 44445 -> porta 445 do servidor), sem Tailscale.
-// Tambem da atalhos para acessar a tela e os arquivos do servidor.
+// O servidor da empresa compartilha pastas pelo Windows (SMB). Dentro de uma
+// rede OMNIA o servidor publica o nome, o IP e a lista das pastas; os outros
+// computadores ligam TODAS como unidades, sem perguntar pasta, letra ou porta:
+//   - na empresa: \\NOME-DO-SERVIDOR\pasta (usa o login do Windows já
+//     guardado), ou pelo IP;
+//   - fora da empresa: por um túnel do próprio OMNIA até o servidor (porta
+//     local 44445 -> 445 do servidor).
+// Quem não está numa rede ainda pode configurar à mão (showSettings).
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/omnia/intranet_state.dart';
+import 'package:flutter_hbb/omnia/rede/compartilhamentos_windows.dart';
+import 'package:flutter_hbb/omnia/rede/pastas_auto.dart';
+import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:flutter_hbb/omnia/rede/regras.dart' show caminhoPasta;
 
 export 'package:flutter_hbb/omnia/intranet_state.dart';
@@ -23,61 +29,124 @@ const String kOmniaShares = 'omnia-shares';
 const String kOmniaAutoConnect = 'omnia-auto-connect';
 const int kOmniaTunnelPort = 44445;
 
-class Omnia {
-  static bool _autoConnectDone = false;
+/// De onde vêm as pastas: do servidor da rede ou da configuração manual.
+class FonteDasPastas {
+  const FonteDasPastas({
+    required this.serverId,
+    required this.host,
+    required this.ip,
+    required this.pastas,
+    required this.daRede,
+  });
 
-  /// Última resposta da conferência da pasta (null = ainda não conferiu).
-  static bool? _lastFolderMapped;
+  final String serverId;
+
+  /// Nome do Windows do servidor (vazio na configuração manual).
+  final String host;
+  final String ip;
+  final List<String> pastas;
+  final bool daRede;
+}
+
+/// Situação de uma pasta neste computador.
+class SituacaoPasta {
+  const SituacaoPasta(this.pasta, this.letra, this.ligada, [this.erro = '']);
+
+  final String pasta;
+  final String? letra;
+  final bool ligada;
+  final String erro;
+}
+
+class Omnia {
+  static DateTime? _ultimaTentativaAuto;
+  static bool _autoFeito = false;
+
+  /// Última situação conhecida de cada pasta (o cartão mostra a lista).
+  static List<SituacaoPasta> pastas = const [];
 
   static String _opt(String key) => bind.mainGetLocalOption(key: key).trim();
 
-  static String get serverId => _opt(kOmniaServerId).replaceAll(' ', '');
+  static String get serverId {
+    final daRede = OmniaRedeApp.rede.pastasDaRede?.servidorId ?? '';
+    return daRede.isNotEmpty ? daRede : _opt(kOmniaServerId).replaceAll(' ', '');
+  }
+
   static String get lanIp => _opt(kOmniaLanIp);
   static bool get autoConnect => _opt(kOmniaAutoConnect) != 'N';
   static String get sharesText => normalizeShares(_opt(kOmniaShares));
+  static Map<String, String> get letrasSalvas => lerLetrasSalvas(_opt(kOmniaShares));
 
-  /// Letra da primeira pasta, por exemplo "A:".
-  static String get firstDrive {
-    final s = shares;
-    return s.isEmpty ? 'A:' : s.values.first;
+  /// Este computador está numa rede OMNIA.
+  static bool get naRede => OmniaRedeApp.rede.estado?.naRede == true;
+
+  /// Este computador é o que compartilha as pastas da rede.
+  static bool get souOServidor => OmniaRedeApp.rede.estado?.compartilhaPastas == true;
+
+  /// O servidor das pastas: o da rede (automático) ou, fora de uma rede, o
+  /// configurado à mão. Null = ainda não há de onde ligar.
+  static FonteDasPastas? get fonte {
+    final r = OmniaRedeApp.rede.pastasDaRede;
+    if (r != null && r.pastas.isNotEmpty) {
+      return FonteDasPastas(
+          serverId: r.servidorId,
+          host: r.host,
+          ip: r.ipLan,
+          pastas: r.pastas,
+          daRede: true);
+    }
+    if (naRede) return null;
+    final id = _opt(kOmniaServerId).replaceAll(' ', '');
+    if (id.isEmpty && lanIp.isEmpty) return null;
+    return FonteDasPastas(
+        serverId: id,
+        host: '',
+        ip: lanIp,
+        pastas: lerLetrasSalvas(sharesText).keys.toList(),
+        daRede: false);
   }
 
-  /// Foto da situação da intranet para o cartão do servidor.
+  /// Foto da situação para o cartão do servidor e a página Arquivos.
   static Future<IntranetSnapshot> snapshot() async {
-    final configured = serverId.isNotEmpty && lanIp.isNotEmpty;
-    final onLan = configured && await isOnCompanyLan();
+    final f = fonte;
+    final configured = f != null && f.pastas.isNotEmpty;
+    final host = configured ? await _hostAlcancavel(f) : null;
+    final onLan = host != null;
     final tunnelOpen = configured &&
         !onLan &&
         await portOpen('127.0.0.1', kOmniaTunnelPort,
             timeout: const Duration(milliseconds: 300));
     final folderSupported = Platform.isWindows;
-    final folderMapped = folderSupported &&
-        await folderCheckWithTimeout(
-            Directory('$firstDrive\\').exists(), const Duration(seconds: 2),
-            previous: _lastFolderMapped);
-    _lastFolderMapped = folderMapped;
+    if (configured && folderSupported) {
+      pastas = await _situacaoAtual(f);
+    } else {
+      pastas = const [];
+    }
     return IntranetSnapshot(
       configured: configured,
       onLan: onLan,
       tunnelOpen: tunnelOpen,
-      folderMapped: folderMapped,
+      folderMapped: pastas.isNotEmpty && pastas.every((p) => p.ligada),
       folderSupported: folderSupported,
+      inNetwork: naRede,
     );
   }
 
-  /// "Documentos=A:;Outra=O:" -> {Documentos: A:, Outra: O:}
-  static Map<String, String> get shares {
-    final map = <String, String>{};
-    for (final item in sharesText.split(';')) {
-      final parts = item.split('=');
-      if (parts.length != 2) continue;
-      final name = parts[0].trim();
-      var letter = parts[1].trim().toUpperCase();
-      if (name.isEmpty || letter.isEmpty) continue;
-      if (!letter.endsWith(':')) letter = '$letter:';
-      map[name] = letter;
-    }
-    return map;
+  static final Map<String, bool> _ultimaVista = {};
+
+  /// Confere cada pasta na letra salva, em paralelo e com limite de tempo
+  /// (vale a última situação se a unidade demorar, para não piscar).
+  static Future<List<SituacaoPasta>> _situacaoAtual(FonteDasPastas f) async {
+    final salvas = letrasSalvas;
+    return Future.wait(f.pastas.map((pasta) async {
+      final letra = salvas[pasta];
+      if (letra == null) return SituacaoPasta(pasta, null, false);
+      final ok = await folderCheckWithTimeout(
+          Directory('$letra\\').exists(), const Duration(milliseconds: 1500),
+          previous: _ultimaVista[pasta]);
+      _ultimaVista[pasta] = ok;
+      return SituacaoPasta(pasta, letra, ok);
+    }));
   }
 
   /// True when [id] is the company server: its port-forward window must
@@ -98,12 +167,15 @@ class Omnia {
     }
   }
 
-  /// The company network is reachable directly when the server's local IP
-  /// answers on the file-sharing port.
-  static Future<bool> isOnCompanyLan() async {
-    final ip = lanIp;
-    if (ip.isEmpty) return false;
-    return portOpen(ip, 445);
+  /// O primeiro nome do servidor que responde no compartilhamento (445):
+  /// o nome do Windows antes, depois o IP. Null = fora da empresa.
+  static Future<String?> _hostAlcancavel(FonteDasPastas f) async {
+    for (final h in hostsDoServidor(f.host, f.ip)) {
+      if (await portOpen(h, 445, timeout: const Duration(milliseconds: 1200))) {
+        return h;
+      }
+    }
+    return null;
   }
 
   static Future<ProcessResult> _run(String exe, List<String> args) {
@@ -130,9 +202,9 @@ class Omnia {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-                'Digite o usuário e a senha do Windows do servidor (os mesmos usados para abrir as pastas compartilhadas). '
-                'O Windows guarda o login com segurança neste computador.'),
+            const Text(
+                'O servidor pediu usuário e senha do Windows. O Windows guarda '
+                'o login neste computador e não pergunta de novo.'),
             const SizedBox(height: 12),
             TextField(
               controller: user,
@@ -150,7 +222,7 @@ class Omnia {
         ),
         actions: [
           dialogButton('Cancelar', onPressed: () => close(), isOutline: true),
-          dialogButton('OK', onPressed: submit),
+          dialogButton('Entrar', onPressed: submit),
         ],
         onSubmit: submit,
         onCancel: () => close(),
@@ -158,66 +230,87 @@ class Omnia {
     });
   }
 
-  /// Maps every configured share as a drive letter. Returns a message for
-  /// the user.
+  /// Liga TODAS as pastas do servidor, cada uma numa letra (reaproveita a
+  /// que já estiver ligada). Devolve '' se todas ligaram, ou a mensagem.
   static Future<String> connectFolders(BuildContext context) async {
     if (!isWindows) {
       return 'Unidades de rede só no Windows. No celular, use "Arquivos do servidor".';
     }
-    final map = shares;
-    if (map.isEmpty) return 'Nenhuma pasta configurada.';
-    final onLan = await isOnCompanyLan();
-    late String host;
+    final f = fonte;
+    if (f == null || f.pastas.isEmpty) {
+      return naRede
+          ? 'O servidor das pastas ainda não apareceu na rede.'
+          : 'Configure o servidor das pastas.';
+    }
+    var host = await _hostAlcancavel(f);
     final extra = <String>[];
-    if (onLan) {
-      host = lanIp;
+    if (host != null) {
       extra.add('/persistent:yes');
     } else {
-      final id = serverId;
-      if (id.isEmpty) {
-        return 'Configure o ID do servidor (botão de engrenagem).';
-      }
-      if (!await _garantirTunel(context, id)) {
-        return _kTunelNaoAbriu;
-      }
+      if (f.serverId.isEmpty) return 'O servidor das pastas não respondeu.';
+      if (!context.mounted) return '';
+      if (!await _garantirTunel(context, f.serverId)) return _kTunelNaoAbriu;
       host = '127.0.0.1';
       extra.addAll(['/TCPPORT:$kOmniaTunnelPort', '/persistent:no']);
     }
 
-    final done = <String>[];
-    final failed = <String>[];
-    var askedLogin = false;
-    for (final entry in map.entries) {
-      final unc = '\\\\$host\\${entry.key}';
-      final letter = entry.value;
-      await _run('net', ['use', letter, '/delete', '/y']);
-      var r = await _run('net', ['use', letter, unc, ...extra]);
-      if (r.exitCode != 0 &&
-          _loginErrors.contains(_errorCode(r)) &&
-          !askedLogin) {
-        askedLogin = true;
+    final netUse = (await _run('net', ['use'])).stdout.toString();
+    final plano = planejarLetras(
+      pastas: f.pastas,
+      hosts: [host, ...hostsDoServidor(f.host, f.ip)],
+      mapeadas: letrasMapeadas(netUse),
+      salvas: letrasSalvas,
+      ocupadas: letrasEmUso(),
+    );
+
+    final resultado = <SituacaoPasta>[];
+    var pediuLogin = false;
+    for (final p in plano) {
+      final letra = p.letra;
+      if (letra == null) {
+        resultado.add(SituacaoPasta(p.pasta, null, false, 'sem letra livre'));
+        continue;
+      }
+      if (p.jaLigada &&
+          await folderCheckWithTimeout(
+              Directory('$letra\\').exists(), const Duration(seconds: 2),
+              previous: true)) {
+        resultado.add(SituacaoPasta(p.pasta, letra, true));
+        continue;
+      }
+      final unc = caminhoPasta(host, p.pasta);
+      await _run('net', ['use', letra, '/delete', '/y']);
+      var r = await _run('net', ['use', letra, unc, ...extra]);
+      if (r.exitCode != 0 && _loginErrors.contains(_errorCode(r)) && !pediuLogin) {
+        pediuLogin = true;
         final login = await _askLogin(host);
         if (login != null && login[0].isNotEmpty) {
           await _run('cmdkey', ['/delete:$host']);
           await _run(
               'cmdkey', ['/add:$host', '/user:${login[0]}', '/pass:${login[1]}']);
-          r = await _run('net', ['use', letter, unc, ...extra]);
+          r = await _run('net', ['use', letra, unc, ...extra]);
         }
       }
-      if (r.exitCode == 0) {
-        done.add('$letter ${entry.key}');
-      } else {
-        failed.add('${entry.key} (erro ${_errorCode(r)})');
-      }
+      resultado.add(r.exitCode == 0
+          ? SituacaoPasta(p.pasta, letra, true)
+          : SituacaoPasta(p.pasta, letra, false, 'erro ${_errorCode(r)}'));
     }
-    final via = onLan ? 'rede local da empresa' : 'túnel seguro (fora da empresa)';
-    if (failed.isEmpty) return 'Pastas conectadas pela $via: ${done.join(', ')}';
-    if (done.isEmpty) return 'Não conectou: ${failed.join(', ')}';
-    return 'Conectadas: ${done.join(', ')}. Falharam: ${failed.join(', ')}';
+    pastas = resultado;
+    for (final s in resultado) {
+      _ultimaVista[s.pasta] = s.ligada;
+    }
+    await bind.mainSetLocalOption(key: kOmniaShares, value: textoDasLetras(plano));
+
+    final falhas = resultado.where((s) => !s.ligada).toList();
+    if (falhas.isEmpty) return '';
+    if (falhas.length == resultado.length) {
+      return 'Nenhuma pasta conectou (${falhas.first.erro}).';
+    }
+    return 'Não conectou: ${falhas.map((s) => s.pasta).join(', ')}.';
   }
 
   static const String _kTunelNaoAbriu =
-      'O túnel até o servidor não abriu. Confira se o servidor está ligado e com o OMNIA aberto.';
+      'Fora da empresa, o túnel até o servidor não abriu. Confira se o servidor está ligado.';
 
   /// Abre o túnel das pastas até o servidor, se ainda não estiver aberto.
   static Future<bool> _garantirTunel(BuildContext context, String id) async {
@@ -237,23 +330,9 @@ class Omnia {
     return false;
   }
 
-  /// Primeira letra de unidade livre, de Z: para trás até M:.
-  static Future<String?> _letraLivre() async {
-    final usadas = (await _run('net', ['use'])).stdout.toString().toUpperCase();
-    for (final c in 'ZYXWVUTSRQPONM'.split('')) {
-      final letra = '$c:';
-      if (usadas.contains(letra)) continue;
-      final existe = await folderCheckWithTimeout(
-          Directory('$letra\\').exists(), const Duration(seconds: 1),
-          previous: true);
-      if (!existe) return letra;
-    }
-    return null;
-  }
-
-  /// Abre no Explorador uma pasta compartilhada do servidor da rede.
-  /// Na empresa vai direto pelo IP; fora dela, pelo túnel, numa letra livre.
-  /// No próprio servidor, abre a pasta dele. Devolve null ou a mensagem.
+  /// Abre no Explorador uma pasta do servidor: pela letra, se ligada; na
+  /// empresa, pelo nome do servidor; fora, pelo túnel. No próprio servidor,
+  /// abre a pasta dele. Devolve null ou a mensagem.
   static Future<String?> abrirPasta(BuildContext context, String pasta,
       {String ipLan = '', bool souOServidor = false}) async {
     if (!isWindows) {
@@ -263,52 +342,70 @@ class Omnia {
       await Process.start('explorer.exe', [caminhoPasta('localhost', pasta)]);
       return null;
     }
-    final ip = ipLan.isNotEmpty ? ipLan : lanIp;
-    if (ip.isNotEmpty && await portOpen(ip, 445)) {
-      await Process.start('explorer.exe', [caminhoPasta(ip, pasta)]);
+    final letra = letrasSalvas[pasta];
+    if (letra != null &&
+        await folderCheckWithTimeout(
+            Directory('$letra\\').exists(), const Duration(seconds: 2))) {
+      await Process.start('explorer.exe', ['$letra\\']);
       return null;
     }
-    final id = serverId;
-    if (id.isEmpty) return 'O servidor das pastas ainda não está configurado.';
-    if (!context.mounted) return null;
-    if (!await _garantirTunel(context, id)) return _kTunelNaoAbriu;
-    final letra = await _letraLivre();
-    if (letra == null) return 'Não há letra de unidade livre neste computador.';
-    final r = await _run('net', [
-      'use',
-      letra,
-      caminhoPasta('127.0.0.1', pasta),
-      '/TCPPORT:$kOmniaTunnelPort',
-      '/persistent:no'
-    ]);
-    if (r.exitCode != 0) {
-      return 'Não abriu "$pasta" pelo túnel (erro ${_errorCode(r)}).';
+    final f = fonte;
+    if (f == null) return 'O servidor das pastas ainda não está na rede.';
+    final host = await _hostAlcancavel(FonteDasPastas(
+        serverId: f.serverId,
+        host: f.host,
+        ip: ipLan.isNotEmpty ? ipLan : f.ip,
+        pastas: f.pastas,
+        daRede: f.daRede));
+    if (host != null) {
+      await Process.start('explorer.exe', [caminhoPasta(host, pasta)]);
+      return null;
     }
-    await Process.start('explorer.exe', ['$letra\\']);
-    return null;
+    if (!context.mounted) return null;
+    final msg = await connectFolders(context);
+    final nova = letrasSalvas[pasta];
+    if (msg.isEmpty && nova != null) {
+      await Process.start('explorer.exe', ['$nova\\']);
+      return null;
+    }
+    return msg.isEmpty ? 'Não abriu "$pasta".' : msg;
   }
+
+  static Future<void> abrirLetra(String letra) =>
+      Process.start('explorer.exe', ['$letra\\']);
 
   static Future<String> disconnectFolders() async {
     if (!isWindows) return '';
-    for (final letter in shares.values) {
-      await _run('net', ['use', letter, '/delete', '/y']);
+    for (final letra in letrasSalvas.values) {
+      await _run('net', ['use', letra, '/delete', '/y']);
     }
+    _ultimaVista.clear();
     return 'Pastas desconectadas.';
   }
 
-  /// Connects the folders once per app start, when enabled.
-  static void maybeAutoConnect(BuildContext context, void Function(String) onDone) {
-    if (_autoConnectDone || !isWindows || !autoConnect) return;
-    if (serverId.isEmpty && lanIp.isEmpty) return;
-    _autoConnectDone = true;
-    Future.delayed(const Duration(seconds: 3), () async {
+  /// Liga as pastas sozinho ao abrir o OMNIA: só na empresa (fora dela o
+  /// túnel abre uma janela, então espera o botão). Tenta de novo a cada
+  /// 2 minutos até ligar uma vez.
+  static void maybeAutoConnect(
+      BuildContext context, void Function(String) onDone) {
+    if (_autoFeito || !isWindows || !autoConnect || souOServidor) return;
+    final f = fonte;
+    if (f == null || f.pastas.isEmpty) return;
+    final agora = DateTime.now();
+    final ultima = _ultimaTentativaAuto;
+    if (ultima != null && agora.difference(ultima).inMinutes < 2) return;
+    _ultimaTentativaAuto = agora;
+    Future.delayed(const Duration(seconds: 2), () async {
+      if (!context.mounted || await _hostAlcancavel(f) == null) return;
+      _autoFeito = true;
       if (!context.mounted) return;
       onDone(await connectFolders(context));
     });
   }
 
+  /// Configuração manual, só para quem não está numa rede OMNIA.
   static Future<void> showSettings() async {
-    final id = TextEditingController(text: serverId);
+    final id = TextEditingController(text: _opt(kOmniaServerId));
     final ip = TextEditingController(text: lanIp);
     final sh = TextEditingController(text: sharesText);
     var auto = autoConnect;
@@ -324,29 +421,31 @@ class Omnia {
       }
 
       return CustomAlertDialog(
-        title: const Text('Servidor da empresa'),
+        title: const Text('Servidor das pastas'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Text(
+                'Numa rede OMNIA isto é automático. Use só se este computador não está numa rede.'),
+            const SizedBox(height: 8),
             TextField(
               controller: id,
               decoration: const InputDecoration(
                   labelText: 'ID OMNIA do servidor',
-                  helperText: 'Aparece na tela inicial do OMNIA no servidor'),
+                  helperText: 'Aparece no Início do OMNIA do servidor'),
             ),
             TextField(
               controller: ip,
               decoration: const InputDecoration(
-                  labelText: 'IP do servidor na rede da empresa',
-                  helperText: 'Ex.: 192.168.0.10 (usado quando você está na empresa)'),
+                  labelText: 'IP do servidor na empresa',
+                  helperText: 'Ex.: 192.168.0.10'),
             ),
             if (isWindows)
               TextField(
                 controller: sh,
                 decoration: const InputDecoration(
-                    labelText: 'Pastas e letras',
-                    helperText: 'Formato: Documentos=A:'),
+                    labelText: 'Pastas', helperText: 'Ex.: Documentos=Z:;Fortes=Y:'),
               ),
             if (isWindows)
               CheckboxListTile(

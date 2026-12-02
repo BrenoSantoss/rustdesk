@@ -31,7 +31,19 @@ class OmniaPalette {
     required this.warnSoft,
     required this.off,
     required this.idle,
+    required this.primaryText,
+    required this.primarySoft,
+    required this.focus,
   });
+
+  /// Azul usado como texto (links, ações em texto, item selecionado).
+  final Color primaryText;
+
+  /// Fundo de item selecionado e de destaque leve.
+  final Color primarySoft;
+
+  /// Anel de foco do teclado (WCAG 2.4.7): 3:1 sobre fundo e cartão.
+  final Color focus;
 
   /// Fundo da área de conteúdo.
   final Color bg;
@@ -88,7 +100,10 @@ class OmniaPalette {
     warn: Color(0xFF9A6A00),
     warnSoft: Color(0xFFFBF1D6),
     off: Color(0xFFB3372F),
-    idle: Color(0xFFA4AFBD),
+    idle: Color(0xFF8290A3),
+    primaryText: Color(0xFF1F5BD8),
+    primarySoft: Color(0xFFEAF1FE),
+    focus: Color(0xFF1F5BD8),
   );
 
   static const OmniaPalette dark = OmniaPalette(
@@ -111,12 +126,60 @@ class OmniaPalette {
     warn: Color(0xFFF2B33D),
     warnSoft: Color(0xFF3A2F12),
     off: Color(0xFFEF5B5B),
-    idle: Color(0xFF4A5B75),
+    idle: Color(0xFF66778F),
+    primaryText: Color(0xFF7AA7FF),
+    primarySoft: Color(0xFF1B2F52),
+    focus: Color(0xFF7AA7FF),
   );
 
   static OmniaPalette of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
+
+/// Medidas do OMNIA, iguais em todas as telas: espaços na escala
+/// 4/8/12/16/24/32, dois cantos e uma escala curta de texto (IBM Plex Sans).
+class OmniaUi {
+  static const double s1 = 4;
+  static const double s2 = 8;
+  static const double s3 = 12;
+  static const double s4 = 16;
+  static const double s5 = 24;
+  static const double s6 = 32;
+
+  /// Cartões e janelas.
+  static const double raio = 12;
+
+  /// Botões, selos e linhas clicáveis.
+  static const double raioPequeno = 8;
+
+  /// Menor área clicável (WCAG 2.5.5).
+  static const double alvoMinimo = 44;
+
+  static TextStyle tituloPagina(OmniaPalette p) => TextStyle(
+      fontSize: 20, fontWeight: FontWeight.w600, color: p.text, height: 1.25);
+  static TextStyle titulo(OmniaPalette p) => TextStyle(
+      fontSize: 15, fontWeight: FontWeight.w600, color: p.text, height: 1.3);
+  static TextStyle corpo(OmniaPalette p) =>
+      TextStyle(fontSize: 13.5, color: p.text, height: 1.4);
+  static TextStyle apoio(OmniaPalette p) =>
+      TextStyle(fontSize: 12.5, color: p.muted, height: 1.4);
+
+  static BoxDecoration cartao(OmniaPalette p) => BoxDecoration(
+        color: p.panel,
+        borderRadius: BorderRadius.circular(raio),
+        border: Border.all(color: p.line),
+      );
+}
+
+/// Anel de foco visível do teclado (WCAG 2.4.7) por cima do estilo de um
+/// botão. [lado] é a borda normal (a do botão contornado), sem foco.
+ButtonStyle comFoco(ButtonStyle base, OmniaPalette p, {BorderSide? lado}) =>
+    base.copyWith(
+      side: MaterialStateProperty.resolveWith((estados) =>
+          estados.contains(MaterialState.focused)
+              ? BorderSide(color: p.focus, width: 2)
+              : lado),
+    );
 
 /// Contraste entre duas cores pela fórmula do WCAG 2.x (1 a 21).
 double contrastRatio(Color a, Color b) {

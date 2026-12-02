@@ -2,6 +2,7 @@
 // usuários, renomear e confirmar). Usam o gerenciador de janelas do app.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/omnia/intranet.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
@@ -590,6 +591,94 @@ void abrirTrocarUsuario(DispositivoRede d) {
       ],
       onSubmit: salvar,
       onCancel: () => close(),
+    );
+  });
+}
+
+/// Master: mostra a senha do acesso master de um computador, para entrar
+/// nele de outro aparelho. A senha fica escondida até pedir para ver.
+void abrirVerSenha(DispositivoRede d) {
+  String? senha;
+  String? erro;
+  var carregando = true;
+  var visivel = false;
+  var pediu = false;
+  var aberto = true;
+  gFFI.dialogManager.show((setState, close, context) {
+    void fechar() {
+      aberto = false;
+      close();
+    }
+
+    if (!pediu) {
+      pediu = true;
+      _rede.verSenha(d.rustdeskId).then((r) {
+        if (!aberto) return;
+        setState(() {
+          carregando = false;
+          senha = r.$1;
+          erro = r.$2;
+        });
+      });
+    }
+    final p = OmniaPalette.of(context);
+    final Widget corpo;
+    if (carregando) {
+      corpo = const LinearProgressIndicator();
+    } else if (senha == null) {
+      corpo = Text(erro ?? 'Não deu para ler a senha.',
+          style: TextStyle(color: p.off));
+    } else {
+      corpo = Container(
+        padding: const EdgeInsets.fromLTRB(OmniaUi.s3, 6, OmniaUi.s1, 6),
+        decoration: BoxDecoration(
+          color: p.panel2,
+          borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: SelectableText(
+              visivel ? senha! : '•' * senha!.length,
+              style: TextStyle(
+                  fontSize: 15, letterSpacing: 1.2, color: p.text),
+            ),
+          ),
+          IconButton(
+            tooltip: visivel ? 'Esconder' : 'Mostrar',
+            icon: Icon(visivel
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined),
+            onPressed: () => setState(() => visivel = !visivel),
+          ),
+          IconButton(
+            tooltip: 'Copiar',
+            icon: const Icon(Icons.copy_outlined),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: senha!));
+              showToast('Senha copiada');
+            },
+          ),
+        ]),
+      );
+    }
+    return CustomAlertDialog(
+      title: Text('Senha de ${d.nomeMostrado}'),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+                'Use em outro aparelho, com o ID ${d.rustdeskId}. No seu OMNIA de master não precisa: ele entra sozinho.',
+                style: OmniaUi.apoio(p)),
+            const SizedBox(height: OmniaUi.s3),
+            corpo,
+          ],
+        ),
+      ),
+      actions: [dialogButton('Fechar', onPressed: fechar)],
+      onCancel: fechar,
     );
   });
 }

@@ -44,6 +44,25 @@ void main() {
       expect(contrastRatio(p.warn, p.panel), greaterThanOrEqualTo(4.5));
     });
 
+    test('WCAG 2.2 AA completo na paleta ${entry.key}', () {
+      final p = entry.value;
+      // Texto de apoio também aparece direto no fundo da página.
+      expect(contrastRatio(p.muted, p.bg), greaterThanOrEqualTo(4.5));
+      // Erro e azul usados como texto (mensagens e links).
+      expect(contrastRatio(p.off, p.panel), greaterThanOrEqualTo(4.5));
+      // No escuro nenhum azul serve ao mesmo tempo para botão com texto
+      // branco e para texto sobre o cartão: por isso existe primaryText.
+      expect(contrastRatio(p.primaryText, p.panel), greaterThanOrEqualTo(4.5));
+      expect(contrastRatio(p.primaryText, p.bg), greaterThanOrEqualTo(4.5));
+      // Selecionado: texto azul e texto normal sobre o fundo azul claro.
+      expect(contrastRatio(p.primaryText, p.primarySoft), greaterThanOrEqualTo(4.5));
+      expect(contrastRatio(p.text, p.primarySoft), greaterThanOrEqualTo(4.5));
+      // Elementos gráficos (pontos de situação, anel de foco): 3:1.
+      expect(contrastRatio(p.idle, p.panel), greaterThanOrEqualTo(3));
+      expect(contrastRatio(p.focus, p.panel), greaterThanOrEqualTo(3));
+      expect(contrastRatio(p.focus, p.bg), greaterThanOrEqualTo(3));
+    });
+
     test('menu lateral legível na paleta ${entry.key}', () {
       final p = entry.value;
       expect(contrastRatio(p.railText, p.rail), greaterThanOrEqualTo(4.5));
@@ -54,6 +73,15 @@ void main() {
       expect(contrastRatio(p.primary, p.panel), greaterThanOrEqualTo(3));
     });
   }
+
+  test('espaços na escala 4/8/12/16/24/32 e cantos consistentes', () {
+    expect([OmniaUi.s1, OmniaUi.s2, OmniaUi.s3, OmniaUi.s4, OmniaUi.s5, OmniaUi.s6],
+        [4, 8, 12, 16, 24, 32]);
+    expect(OmniaUi.raio, 12);
+    expect(OmniaUi.raioPequeno, 8);
+    // Alvo de toque e de clique: 44 px no mínimo (WCAG 2.5.5).
+    expect(OmniaUi.alvoMinimo, greaterThanOrEqualTo(44));
+  });
 
   test('themeModeFromStored: vazio ou desconhecido vira claro', () {
     expect(themeModeFromStored('light'), ThemeMode.light);

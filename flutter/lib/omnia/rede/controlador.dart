@@ -27,7 +27,32 @@ class OmniaRede extends ChangeNotifier {
     this.lerMinhasPastas,
     this.aoConhecerServidor,
     this.intervaloPastas = const Duration(minutes: 5),
+    this.aplicarAcessoMaster,
+    this.servicoAtivo,
+    this.lerMarcaAcesso,
+    this.gravarMarcaAcesso,
+    this.gerarSenha = gerarSenhaAcesso,
   }) : fase = api == null ? FaseRede.naoConfigurado : FaseRede.carregando;
+
+  /// Grava neste computador a senha do acesso master e as opções que liberam
+  /// tudo. Devolve null ou a mensagem. Null aqui = este app não aplica (ex.:
+  /// celular).
+  final Future<String?> Function(String senha)? aplicarAcessoMaster;
+
+  /// O OMNIA deste computador roda como serviço?
+  final Future<bool> Function()? servicoAtivo;
+
+  /// Marca local: o ID da rede para a qual o acesso master já foi aplicado.
+  final Future<String> Function()? lerMarcaAcesso;
+  final Future<void> Function(String)? gravarMarcaAcesso;
+  final String Function() gerarSenha;
+
+  /// Este computador já liberou o acesso master para a rede dele.
+  bool acessoMasterAtivo = false;
+
+  /// Senha já aplicada aqui mas ainda não guardada no cadastro.
+  String? _senhaPendente;
+  bool? _servicoInformado;
 
   /// No servidor das pastas: lê o IP da rede local e as pastas compartilhadas
   /// deste computador, para publicar no cadastro.
@@ -126,6 +151,7 @@ class OmniaRede extends ChangeNotifier {
       estado = e;
       fase = e.naRede ? FaseRede.naRede : FaseRede.semRede;
       await _pastas(token, id, e);
+      await _acessoMaster(token, id, e);
     } on OmniaRedeErro catch (e) {
       if (e.codigo == 'sem_contato') {
         fase = FaseRede.semContato;
@@ -158,6 +184,72 @@ class OmniaRede extends ChangeNotifier {
       }
     } catch (_) {
       // Tenta de novo na próxima volta.
+    }
+  }
+
+  /// Na rede: gera e aplica a senha do acesso master uma vez, guarda no
+  /// cadastro e marca. Depois só avisa quando o serviço liga ou desliga.
+  /// Uma falha aqui não muda a situação da rede; tenta de novo na volta
+  /// seguinte, com a mesma senha se ela já foi aplicada.
+  Future<void> _acessoMaster(String token, String id, EstadoAparelho e) async {
+    final aplicar = aplicarAcessoMaster;
+    final lerMarca = lerMarcaAcesso;
+    final gravarMarca = gravarMarcaAcesso;
+    if (aplicar == null || lerMarca == null || gravarMarca == null) return;
+    try {
+      final marca = await lerMarca();
+      final redeId = e.redeId;
+      if (redeId == null) {
+        if (marca.isNotEmpty) await gravarMarca('');
+        acessoMasterAtivo = false;
+        _senhaPendente = null;
+        _servicoInformado = null;
+        return;
+      }
+      final servico = await (servicoAtivo?.call() ?? Future.value(false));
+      if (marca != redeId) {
+        var senha = _senhaPendente;
+        if (senha == null) {
+          final nova = gerarSenha();
+          if (await aplicar(nova) != null) return;
+          _senhaPendente = senha = nova;
+        }
+        await api!.informarAcesso(
+            token: token, rustdeskId: id, senha: senha, servico: servico);
+        await gravarMarca(redeId);
+        _senhaPendente = null;
+        _servicoInformado = servico;
+      } else if (_servicoInformado != servico) {
+        await api!.informarAcesso(
+            token: token, rustdeskId: id, senha: null, servico: servico);
+        _servicoInformado = servico;
+      }
+      acessoMasterAtivo = true;
+    } catch (_) {
+      // Tenta de novo na próxima volta.
+    }
+  }
+
+  /// Master logado: a senha para entrar num computador da rede que já
+  /// liberou o acesso. Null para qualquer outro caso (aí o OMNIA pede a
+  /// senha como sempre).
+  Future<String?> senhaParaConectar(String rustdeskId) async {
+    final d = painel?.noId(rustdeskId.replaceAll(' ', ''));
+    if (master == null || d == null || !d.acessoMaster) return null;
+    try {
+      return await _comMaster((s) => api!.senhaDe(s, d.rustdeskId));
+    } on OmniaRedeErro {
+      return null;
+    }
+  }
+
+  /// Master: a senha de um computador, para usar de outro aparelho.
+  /// Devolve (senha, null) ou (null, mensagem).
+  Future<(String?, String?)> verSenha(String rustdeskId) async {
+    try {
+      return (await _comMaster((s) => api!.senhaDe(s, rustdeskId)), null);
+    } on OmniaRedeErro catch (e) {
+      return (null, e.mensagem);
     }
   }
 

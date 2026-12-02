@@ -16,6 +16,34 @@ const Map<String, String> kFullAccessOptions = {
   'allow-hide-cm': 'Y',
 };
 
+/// Opções do acesso master num computador da rede: entra só com a senha
+/// fixa (que só o master lê no cadastro), acesso total, pode mudar as
+/// configurações do OMNIA à distância, e a janela "conectado" continua
+/// aparecendo para quem está no computador (sem precisar aceitar).
+const Map<String, String> kMasterAccessOptions = {
+  'approve-mode': 'password',
+  'verification-method': 'use-permanent-password',
+  'access-mode': 'full',
+  'allow-remote-config-modification': 'Y',
+  'allow-hide-cm': '',
+};
+
+/// Grava a senha do acesso master e as opções, nessa ordem. Devolve null se
+/// deu certo, ou a mensagem. Sem a senha gravada, não muda nenhuma opção.
+Future<String?> applyMasterAccess({
+  required String password,
+  required Future<bool> Function(String password) setPermanentPassword,
+  required Future<void> Function(String key, String value) setOption,
+}) async {
+  if (!await setPermanentPassword(password)) {
+    return 'O OMNIA não conseguiu gravar a senha do acesso master.';
+  }
+  for (final entry in kMasterAccessOptions.entries) {
+    await setOption(entry.key, entry.value);
+  }
+  return null;
+}
+
 const int kAccessPasswordMinLength = 8;
 const int kUnlockPinMinLength = 4;
 

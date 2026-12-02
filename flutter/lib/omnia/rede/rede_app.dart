@@ -7,6 +7,7 @@
 import 'dart:io';
 
 import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:flutter_hbb/omnia/access_password_rules.dart';
 import 'package:flutter_hbb/omnia/intranet.dart';
 import 'package:flutter_hbb/omnia/rede/api.dart';
 import 'package:flutter_hbb/omnia/rede/compartilhamentos_windows.dart';
@@ -17,6 +18,9 @@ import 'package:flutter_hbb/omnia/rede/modelos.dart';
 const String kOmniaToken = 'omnia-token';
 const String kOmniaMasterRefresh = 'omnia-master-refresh';
 const String kOmniaQualidadeAplicada = 'omnia-qualidade-v1';
+
+/// ID da rede para a qual este computador já liberou o acesso master.
+const String kOmniaAcessoMaster = 'omnia-acesso-master';
 
 class OmniaRedeApp {
   static String _meuId = '';
@@ -37,7 +41,23 @@ class OmniaRedeApp {
         bind.mainSetLocalOption(key: kOmniaMasterRefresh, value: r ?? ''),
     lerMinhasPastas: Platform.isWindows ? _lerMinhasPastas : null,
     aoConhecerServidor: _configurarServidor,
+    aplicarAcessoMaster: Platform.isWindows ? _aplicarAcessoMaster : null,
+    servicoAtivo: () async =>
+        bind.mainIsInstalled() &&
+        bind.mainGetOptionSync(key: 'stop-service') != 'Y',
+    lerMarcaAcesso: () async => bind.mainGetLocalOption(key: kOmniaAcessoMaster),
+    gravarMarcaAcesso: (m) =>
+        bind.mainSetLocalOption(key: kOmniaAcessoMaster, value: m),
   );
+
+  /// Grava neste computador a senha do acesso master (gerada pelo OMNIA) e
+  /// as opções que liberam tudo para o master.
+  static Future<String?> _aplicarAcessoMaster(String senha) => applyMasterAccess(
+        password: senha,
+        setPermanentPassword: (p) =>
+            bind.mainSetPermanentPasswordWithResult(password: p),
+        setOption: (k, v) => bind.mainSetOption(key: k, value: v),
+      );
 
   static String _nomeOriginal() {
     try {

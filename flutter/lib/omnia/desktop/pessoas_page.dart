@@ -1,5 +1,6 @@
 // OMNIA: página "Pessoas e computadores" do master (Windows). Usuários,
-// computadores da rede e convites esperando resposta. Atualiza a cada 20 s.
+// computadores da rede (com o acesso master) e convites esperando resposta.
+// Atualiza a cada 20 s.
 
 import 'dart:async';
 
@@ -10,6 +11,7 @@ import 'package:flutter_hbb/omnia/rede/controlador.dart';
 import 'package:flutter_hbb/omnia/rede/dialogos.dart';
 import 'package:flutter_hbb/omnia/rede/modelos.dart';
 import 'package:flutter_hbb/omnia/rede/rede_app.dart';
+import 'package:flutter_hbb/omnia/rede/regras.dart' show situacaoAcesso;
 
 OmniaRede get _rede => OmniaRedeApp.rede;
 
@@ -55,59 +57,91 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
   }
 
   Widget _secao(OmniaPalette p, String titulo, List<Widget> linhas,
-      {Widget? acao}) {
+      {Widget? acao, String? apoio}) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-      decoration: BoxDecoration(
-        color: p.panel,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: p.line),
-      ),
+      margin: const EdgeInsets.only(bottom: OmniaUi.s4),
+      padding: const EdgeInsets.fromLTRB(
+          OmniaUi.s4, OmniaUi.s3, OmniaUi.s2, OmniaUi.s2),
+      decoration: OmniaUi.cartao(p),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Expanded(
-              child: Text(titulo,
-                  style: TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
-            ),
+            Expanded(child: Text(titulo, style: OmniaUi.titulo(p))),
             if (acao != null) acao,
           ]),
-          const SizedBox(height: 4),
-          ...linhas,
+          if (apoio != null)
+            Padding(
+              padding: const EdgeInsets.only(right: OmniaUi.s2),
+              child: Text(apoio, style: OmniaUi.apoio(p)),
+            ),
+          const SizedBox(height: OmniaUi.s1),
+          for (var i = 0; i < linhas.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: p.line),
+            linhas[i],
+          ],
         ],
       ),
     );
   }
 
   Widget _linha(OmniaPalette p, String titulo, String sub,
-      {Widget? fim, List<PopupMenuEntry<VoidCallback>>? menu}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(titulo,
-                style: TextStyle(fontWeight: FontWeight.w500, color: p.text)),
-            Text(sub, style: TextStyle(fontSize: 12.5, color: p.muted)),
-          ]),
-        ),
-        if (fim != null) fim,
-        if (menu != null && menu.isNotEmpty)
-          PopupMenuButton<VoidCallback>(
-            tooltip: 'Mais opções',
-            icon: Icon(Icons.more_vert, color: p.muted, size: 20),
-            onSelected: (f) => f(),
-            itemBuilder: (_) => menu,
+      {Widget? inicio,
+      Widget? fim,
+      String? sub2,
+      Color? corSub2,
+      List<PopupMenuEntry<VoidCallback>>? menu}) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: OmniaUi.alvoMinimo + 8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: OmniaUi.s2),
+        child: Row(children: [
+          if (inicio != null) ...[inicio, const SizedBox(width: OmniaUi.s3)],
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(titulo,
+                      overflow: TextOverflow.ellipsis,
+                      style: OmniaUi.corpo(p)
+                          .copyWith(fontWeight: FontWeight.w500)),
+                  if (sub.isNotEmpty) Text(sub, style: OmniaUi.apoio(p)),
+                  if (sub2 != null)
+                    Text(sub2,
+                        style: OmniaUi.apoio(p).copyWith(
+                            color: corSub2 ?? p.muted,
+                            fontWeight: FontWeight.w500)),
+                ]),
           ),
-      ]),
+          if (fim != null) fim,
+          if (menu != null && menu.isNotEmpty)
+            PopupMenuButton<VoidCallback>(
+              tooltip: 'Mais opções',
+              icon: Icon(Icons.more_vert, color: p.muted, size: 20),
+              onSelected: (f) => f(),
+              itemBuilder: (_) => menu,
+            ),
+        ]),
+      ),
     );
   }
 
-  PopupMenuItem<VoidCallback> _item(String texto, VoidCallback f) =>
-      PopupMenuItem<VoidCallback>(value: f, child: Text(texto));
+  PopupMenuItem<VoidCallback> _item(String texto, VoidCallback f,
+          {IconData? icone}) =>
+      PopupMenuItem<VoidCallback>(
+          value: f,
+          child: Row(children: [
+            if (icone != null) ...[
+              Icon(icone, size: 18),
+              const SizedBox(width: OmniaUi.s3)
+            ],
+            Text(texto),
+          ]));
+
+  Widget _vazio(OmniaPalette p, String texto) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: OmniaUi.s3),
+        child: Text(texto, style: OmniaUi.apoio(p)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -120,8 +154,8 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
           return Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text('Entre como master para ver as pessoas e os computadores.',
-                  style: TextStyle(color: p.muted)),
-              const SizedBox(height: 10),
+                  style: OmniaUi.apoio(p)),
+              const SizedBox(height: OmniaUi.s3),
               ElevatedButton(
                   onPressed: abrirEntrarMaster,
                   child: const Text('Entrar como master')),
@@ -130,21 +164,42 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
         }
         if (painel == null) {
           return Center(
-              child: Text(_rede.aviso ?? 'Carregando...',
-                  style: TextStyle(color: p.muted)));
+            child: _rede.aviso != null
+                ? Text(_rede.aviso!, style: OmniaUi.apoio(p))
+                : SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: p.primary)),
+          );
         }
         final pendentes = painel.convites.where((c) => c.pendente).toList();
         return ListView(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(OmniaUi.s5),
           children: [
+            Text('Pessoas e computadores', style: OmniaUi.tituloPagina(p)),
+            Text('Rede ${painel.redeNome}', style: OmniaUi.apoio(p)),
+            const SizedBox(height: OmniaUi.s4),
             if (_rede.aviso != null)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(_rede.aviso!, style: TextStyle(color: p.warn)),
+                padding: const EdgeInsets.only(bottom: OmniaUi.s3),
+                child: Text(_rede.aviso!,
+                    style: OmniaUi.apoio(p).copyWith(color: p.warn)),
               ),
             _secao(
               p,
-              'Usuários da rede ${painel.redeNome}',
+              'Computadores',
+              [
+                if (painel.dispositivos.isEmpty)
+                  _vazio(p,
+                      'Nenhum computador ainda. Convide pela lista "Acessar outro computador" no Início.'),
+                for (final d in painel.dispositivos) _dispositivo(p, d),
+              ],
+              apoio: 'Com o acesso master você entra direto, com todas as permissões.',
+            ),
+            _secao(
+              p,
+              'Usuários',
               [for (final m in painel.membros) _membro(p, painel, m)],
               acao: TextButton.icon(
                 onPressed: abrirNovoUsuario,
@@ -152,15 +207,8 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
                 label: const Text('Novo usuário'),
               ),
             ),
-            _secao(p, 'Computadores da rede', [
-              if (painel.dispositivos.isEmpty)
-                _linha(p, 'Nenhum computador ainda',
-                    'Convide pela lista "Acessar outro computador" no Início.'),
-              for (final d in painel.dispositivos) _dispositivo(p, d),
-            ]),
             _secao(p, 'Convites esperando resposta', [
-              if (pendentes.isEmpty)
-                _linha(p, 'Nenhum convite esperando resposta', ''),
+              if (pendentes.isEmpty) _vazio(p, 'Nenhum convite esperando.'),
               for (final c in pendentes) _convite(p, c),
             ]),
           ],
@@ -176,35 +224,75 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
       p,
       '${m.nome} (${m.usuario})',
       m.ativo ? nivel : '$nivel, desativado',
+      inicio: CircleAvatar(
+        radius: 16,
+        backgroundColor: p.primarySoft,
+        child: Text(m.nome.isEmpty ? '?' : m.nome[0].toUpperCase(),
+            style: TextStyle(
+                color: p.primaryText, fontWeight: FontWeight.w600)),
+      ),
       menu: [
-        _item('Editar', () => abrirEditarUsuario(m)),
-        _item('Trocar senha', () => abrirTrocarSenha(m)),
+        _item('Editar', () => abrirEditarUsuario(m), icone: Icons.edit_outlined),
+        _item('Trocar senha', () => abrirTrocarSenha(m),
+            icone: Icons.password_outlined),
         if (!sou && m.ativo)
           _item('Desativar', () async {
             if (await confirmarNaRede('Desativar ${m.usuario}',
                 'A pessoa não consegue mais entrar com esse usuário.', 'Desativar')) {
               await _feito(_rede.desativarMembro(m.id), 'Usuário desativado');
             }
-          }),
+          }, icone: Icons.block_outlined),
       ],
     );
   }
 
   Widget _dispositivo(OmniaPalette p, DispositivoRede d) {
+    final (situacao, nivel) = situacaoAcesso(d);
+    final quem = d.membroUsuario ?? 'sem pessoa';
     final partes = <String>[
-      'ID ${d.rustdeskId}',
-      d.membroUsuario != null ? 'usado por ${d.membroUsuario}' : 'sem pessoa',
+      quem,
       if (d.compartilhaPastas) 'compartilha as pastas',
+      vistoEm(d.vistoEm),
     ];
+    final cor = nivel == 0 ? p.ok : (nivel == 1 ? p.warn : p.muted);
     return _linha(
       p,
       d.nomeMostrado,
       partes.join(', '),
-      fim: Text(vistoEm(d.vistoEm),
-          style: TextStyle(fontSize: 12, color: p.muted)),
+      sub2: situacao,
+      corSub2: cor,
+      inicio: Icon(
+          d.tipo == 'android' ? Icons.phone_android : Icons.computer_outlined,
+          color: cor,
+          size: 22,
+          semanticLabel: situacao),
+      fim: Padding(
+        padding: const EdgeInsets.only(left: OmniaUi.s2),
+        child: Tooltip(
+          message: d.acessoMaster
+              ? 'Ver e controlar a tela de ${d.nomeMostrado}'
+              : situacao,
+          child: OutlinedButton.icon(
+            onPressed: d.acessoMaster
+                ? () => connect(context, d.rustdeskId)
+                : null,
+            icon: const Icon(Icons.desktop_windows_outlined, size: 18),
+            label: const Text('Acessar'),
+          ),
+        ),
+      ),
       menu: [
-        _item('Renomear', () => abrirRenomear(d)),
-        _item('Trocar usuário', () => abrirTrocarUsuario(d)),
+        if (d.acessoMaster) ...[
+          _item('Transferir arquivos',
+              () => connect(context, d.rustdeskId, isFileTransfer: true),
+              icone: Icons.drive_folder_upload_outlined),
+          _item('Ver a senha de acesso', () => abrirVerSenha(d),
+              icone: Icons.key_outlined),
+          const PopupMenuDivider(),
+        ],
+        _item('Renomear', () => abrirRenomear(d), icone: Icons.edit_outlined),
+        _item('Trocar usuário', () => abrirTrocarUsuario(d),
+            icone: Icons.manage_accounts_outlined),
         _item(
             d.compartilhaPastas
                 ? 'Parar de compartilhar as pastas'
@@ -214,13 +302,15 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
               d.compartilhaPastas
                   ? '${d.nomeMostrado} não compartilha mais as pastas'
                   : '${d.nomeMostrado} agora compartilha as pastas');
-        }),
+        }, icone: Icons.folder_shared_outlined),
+        const PopupMenuDivider(),
         _item('Remover da rede', () async {
           if (await confirmarNaRede('Remover ${d.nomeMostrado} da rede',
-              'O computador sai da rede. Para voltar, convide de novo.', 'Remover')) {
+              'O computador sai da rede e o acesso master dele é apagado. Para voltar, convide de novo.',
+              'Remover')) {
             await _feito(_rede.removerAparelho(d.id), 'Computador removido da rede');
           }
-        }),
+        }, icone: Icons.remove_circle_outline),
         _item('Liberar este ID', () async {
           if (await confirmarNaRede('Liberar o ID ${d.rustdeskId}',
               'Use quando o computador foi formatado. Ele sai da rede e registra '
@@ -228,7 +318,7 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
               'Liberar')) {
             await _feito(_rede.liberarId(d.rustdeskId), 'ID liberado');
           }
-        }),
+        }, icone: Icons.restart_alt),
       ],
     );
   }

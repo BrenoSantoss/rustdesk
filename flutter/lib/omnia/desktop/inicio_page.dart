@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/omnia/desktop/quick_connect.dart';
+import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/rede/dialogos.dart';
 import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:flutter_hbb/omnia/rede/widgets.dart';
@@ -35,7 +36,7 @@ class _OmniaInicioPageState extends State<OmniaInicioPage> {
     return ListenableBuilder(
       listenable: rede,
       builder: (context, _) => ListView(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(OmniaUi.s5),
         children: [
           widget.banner,
           ConviteBanner(
@@ -50,7 +51,7 @@ class _OmniaInicioPageState extends State<OmniaInicioPage> {
             },
           ),
           const OmniaServerCard(),
-          const SizedBox(height: 14),
+          const SizedBox(height: OmniaUi.s4),
           RedeCard(
             fase: rede.fase,
             estado: rede.estado,
@@ -60,7 +61,7 @@ class _OmniaInicioPageState extends State<OmniaInicioPage> {
             onPessoas: widget.onPessoas,
             onSairMaster: rede.sairMaster,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: OmniaUi.s4),
           const OmniaQuickConnect(),
         ],
       ),

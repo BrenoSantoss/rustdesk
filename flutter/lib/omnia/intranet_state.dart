@@ -29,7 +29,12 @@ class IntranetSnapshot {
     required this.tunnelOpen,
     required this.folderMapped,
     required this.folderSupported,
+    this.inNetwork = false,
   });
+
+  /// Este computador está numa rede OMNIA: o servidor das pastas vem dela,
+  /// sem configuração manual.
+  final bool inNetwork;
 
   final bool configured;
   final bool onLan;
@@ -77,6 +82,17 @@ Future<bool> folderCheckWithTimeout(Future<bool> check, Duration limit,
 }
 
 IntranetView describeIntranet(IntranetSnapshot s) {
+  if (!s.configured && s.inNetwork) {
+    return const IntranetView(
+      headline: 'Aguardando o servidor das pastas',
+      tone: DotState.idle,
+      checks: [
+        IntranetCheck(
+            DotState.idle, 'O master marca qual computador compartilha as pastas'),
+      ],
+      primaryAction: IntranetAction.none,
+    );
+  }
   if (!s.configured) {
     return const IntranetView(
       headline: 'Servidor não configurado',
@@ -95,10 +111,10 @@ IntranetView describeIntranet(IntranetSnapshot s) {
     folder = const IntranetCheck(
         DotState.idle, 'Pastas pelo botão Arquivos do servidor');
   } else if (connected && s.folderMapped) {
-    folder = const IntranetCheck(DotState.ok, 'Pasta Documentos conectada');
+    folder = const IntranetCheck(DotState.ok, 'Pastas da rede conectadas');
   } else {
     folder = IntranetCheck(connected ? DotState.warn : DotState.idle,
-        'Pasta Documentos não conectada');
+        'Pastas da rede não conectadas');
   }
 
   final IntranetAction action;
