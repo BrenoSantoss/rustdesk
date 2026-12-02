@@ -2,7 +2,6 @@
 // botão Conectar e até 3 computadores recentes.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/peer_model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -11,6 +10,7 @@ import 'package:flutter_hbb/omnia/rede/dialogos.dart';
 import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:flutter_hbb/omnia/rede/regras.dart';
 import 'package:flutter_hbb/omnia/rede/widgets.dart';
+import 'package:flutter_hbb/omnia/widgets/acessar.dart';
 
 class OmniaQuickConnect extends StatefulWidget {
   const OmniaQuickConnect({super.key});
@@ -70,8 +70,8 @@ class _OmniaQuickConnectState extends State<OmniaQuickConnect> {
         return const SeloNaRede();
       case SituacaoConvidar.pendente:
         return Text('Convite enviado',
-            style: TextStyle(
-                fontSize: 11, color: OmniaPalette.of(context).muted));
+            style:
+                TextStyle(fontSize: 11, color: OmniaPalette.of(context).muted));
       case SituacaoConvidar.souEu:
         return null;
     }
@@ -86,131 +86,20 @@ class _OmniaQuickConnectState extends State<OmniaQuickConnect> {
   }
 
   Widget _build(BuildContext context) {
-    final p = OmniaPalette.of(context);
     final recent = gFFI.recentPeersModel.peers.take(3).toList();
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: p.panel,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: p.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Acessar outro computador',
-              style: TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.w600, color: p.text)),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(
-              child: TextField(
-                controller: _id,
-                onSubmitted: (_) => _go(),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9a-zA-Z \-_.@]'))
-                ],
-                style: const TextStyle(
-                    fontSize: 15, fontFeatures: [FontFeature.tabularFigures()]),
-                decoration: const InputDecoration(
-                  hintText: 'Digite o ID do computador',
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              height: 40,
-              child: ElevatedButton(
-                onPressed: _go,
-                child: const Text('Conectar'),
-              ),
-            ),
-          ]),
-          if (recent.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Row(children: [
-              for (var i = 0; i < 3; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: i < recent.length
-                      ? _PeerTile(
-                          name: _name(recent[i]),
-                          id: recent[i].id,
-                          online: recent[i].online,
-                          onTap: () => connect(context, recent[i].id),
-                          trailing: _rede(recent[i]),
-                        )
-                      : const SizedBox(),
-                ),
-              ],
-            ]),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _PeerTile extends StatelessWidget {
-  const _PeerTile({
-    required this.name,
-    required this.id,
-    required this.online,
-    required this.onTap,
-    this.trailing,
-  });
-
-  final String name;
-  final String id;
-  final bool online;
-  final VoidCallback onTap;
-
-  /// Convidar para a rede, ou o selo "Na rede".
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = OmniaPalette.of(context);
-    return Material(
-      color: p.panel2,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                      color: online ? p.ok : p.idle, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontWeight: FontWeight.w600, color: p.text)),
-                ),
-                if (trailing != null) trailing!,
-              ]),
-              const SizedBox(height: 2),
-              Text(id,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: p.muted,
-                      fontFeatures: const [FontFeature.tabularFigures()])),
-            ],
+    return OmniaAcessarOutro(
+      controller: _id,
+      onConectar: _go,
+      recentes: [
+        for (final peer in recent)
+          ComputadorRecente(
+            nome: _name(peer),
+            id: peer.id,
+            online: peer.online,
+            selo: _rede(peer),
           ),
-        ),
-      ),
+      ],
+      onAbrir: (c) => connect(context, c.id),
     );
   }
 }

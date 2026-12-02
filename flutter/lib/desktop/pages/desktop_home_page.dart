@@ -765,10 +765,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     // OMNIA: aviso discreto no estilo novo (antes era um cartão rosa).
     final p = OmniaPalette.of(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: OmniaUi.s5),
       decoration: BoxDecoration(
         color: p.panel,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(OmniaUi.raio),
         border: Border.all(color: p.line),
       ),
       clipBehavior: Clip.antiAlias,

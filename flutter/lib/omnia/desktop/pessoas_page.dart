@@ -58,11 +58,10 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
 
   Widget _secao(OmniaPalette p, String titulo, List<Widget> linhas,
       {Widget? acao, String? apoio}) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: OmniaUi.s4),
-      padding: const EdgeInsets.fromLTRB(
-          OmniaUi.s4, OmniaUi.s3, OmniaUi.s2, OmniaUi.s2),
-      decoration: OmniaUi.cartao(p),
+    // Seção sem caixa: título, apoio e as linhas separadas por uma linha fina
+    // (lista densa pede linhas, não cartões).
+    return Padding(
+      padding: const EdgeInsets.only(bottom: OmniaUi.s6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -75,11 +74,12 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
               padding: const EdgeInsets.only(right: OmniaUi.s2),
               child: Text(apoio, style: OmniaUi.apoio(p)),
             ),
-          const SizedBox(height: OmniaUi.s1),
-          for (var i = 0; i < linhas.length; i++) ...[
-            if (i > 0) Divider(height: 1, color: p.line),
-            linhas[i],
+          const SizedBox(height: OmniaUi.s3),
+          for (final l in linhas) ...[
+            Divider(height: 1, color: p.line),
+            l,
           ],
+          Divider(height: 1, color: p.line),
         ],
       ),
     );
@@ -98,20 +98,19 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
         child: Row(children: [
           if (inicio != null) ...[inicio, const SizedBox(width: OmniaUi.s3)],
           Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(titulo,
-                      overflow: TextOverflow.ellipsis,
-                      style: OmniaUi.corpo(p)
-                          .copyWith(fontWeight: FontWeight.w500)),
-                  if (sub.isNotEmpty) Text(sub, style: OmniaUi.apoio(p)),
-                  if (sub2 != null)
-                    Text(sub2,
-                        style: OmniaUi.apoio(p).copyWith(
-                            color: corSub2 ?? p.muted,
-                            fontWeight: FontWeight.w500)),
-                ]),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(titulo,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      OmniaUi.corpo(p).copyWith(fontWeight: FontWeight.w500)),
+              if (sub.isNotEmpty) Text(sub, style: OmniaUi.apoio(p)),
+              if (sub2 != null)
+                Text(sub2,
+                    style: OmniaUi.apoio(p).copyWith(
+                        color: corSub2 ?? p.muted,
+                        fontWeight: FontWeight.w500)),
+            ]),
           ),
           if (fim != null) fim,
           if (menu != null && menu.isNotEmpty)
@@ -175,42 +174,57 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
         }
         final pendentes = painel.convites.where((c) => c.pendente).toList();
         return ListView(
-          padding: const EdgeInsets.all(OmniaUi.s5),
+          padding: const EdgeInsets.fromLTRB(
+              OmniaUi.s6, OmniaUi.s6 - 4, OmniaUi.s6, OmniaUi.s6),
           children: [
-            Text('Pessoas e computadores', style: OmniaUi.tituloPagina(p)),
-            Text('Rede ${painel.redeNome}', style: OmniaUi.apoio(p)),
-            const SizedBox(height: OmniaUi.s4),
-            if (_rede.aviso != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: OmniaUi.s3),
-                child: Text(_rede.aviso!,
-                    style: OmniaUi.apoio(p).copyWith(color: p.warn)),
+            Align(
+              alignment: Alignment.topLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Pessoas e computadores',
+                        style: OmniaUi.tituloPagina(p)),
+                    Text('Rede ${painel.redeNome}', style: OmniaUi.apoio(p)),
+                    const SizedBox(height: OmniaUi.s5),
+                    if (_rede.aviso != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: OmniaUi.s3),
+                        child: Text(_rede.aviso!,
+                            style: OmniaUi.apoio(p).copyWith(color: p.warn)),
+                      ),
+                    _secao(
+                      p,
+                      'Computadores',
+                      [
+                        if (painel.dispositivos.isEmpty)
+                          _vazio(p,
+                              'Nenhum computador ainda. Convide pela lista "Acessar outro computador" no Início.'),
+                        for (final d in painel.dispositivos) _dispositivo(p, d),
+                      ],
+                      apoio:
+                          'Com o acesso master você entra direto, com todas as permissões.',
+                    ),
+                    _secao(
+                      p,
+                      'Usuários',
+                      [for (final m in painel.membros) _membro(p, painel, m)],
+                      acao: TextButton.icon(
+                        onPressed: abrirNovoUsuario,
+                        icon: const Icon(Icons.person_add_alt_1, size: 18),
+                        label: const Text('Novo usuário'),
+                      ),
+                    ),
+                    _secao(p, 'Convites esperando resposta', [
+                      if (pendentes.isEmpty)
+                        _vazio(p, 'Nenhum convite esperando.'),
+                      for (final c in pendentes) _convite(p, c),
+                    ]),
+                  ],
+                ),
               ),
-            _secao(
-              p,
-              'Computadores',
-              [
-                if (painel.dispositivos.isEmpty)
-                  _vazio(p,
-                      'Nenhum computador ainda. Convide pela lista "Acessar outro computador" no Início.'),
-                for (final d in painel.dispositivos) _dispositivo(p, d),
-              ],
-              apoio: 'Com o acesso master você entra direto, com todas as permissões.',
-            ),
-            _secao(
-              p,
-              'Usuários',
-              [for (final m in painel.membros) _membro(p, painel, m)],
-              acao: TextButton.icon(
-                onPressed: abrirNovoUsuario,
-                icon: const Icon(Icons.person_add_alt_1, size: 18),
-                label: const Text('Novo usuário'),
-              ),
-            ),
-            _secao(p, 'Convites esperando resposta', [
-              if (pendentes.isEmpty) _vazio(p, 'Nenhum convite esperando.'),
-              for (final c in pendentes) _convite(p, c),
-            ]),
+            )
           ],
         );
       },
@@ -228,17 +242,20 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
         radius: 16,
         backgroundColor: p.primarySoft,
         child: Text(m.nome.isEmpty ? '?' : m.nome[0].toUpperCase(),
-            style: TextStyle(
-                color: p.primaryText, fontWeight: FontWeight.w600)),
+            style:
+                TextStyle(color: p.primaryText, fontWeight: FontWeight.w600)),
       ),
       menu: [
-        _item('Editar', () => abrirEditarUsuario(m), icone: Icons.edit_outlined),
+        _item('Editar', () => abrirEditarUsuario(m),
+            icone: Icons.edit_outlined),
         _item('Trocar senha', () => abrirTrocarSenha(m),
             icone: Icons.password_outlined),
         if (!sou && m.ativo)
           _item('Desativar', () async {
-            if (await confirmarNaRede('Desativar ${m.usuario}',
-                'A pessoa não consegue mais entrar com esse usuário.', 'Desativar')) {
+            if (await confirmarNaRede(
+                'Desativar ${m.usuario}',
+                'A pessoa não consegue mais entrar com esse usuário.',
+                'Desativar')) {
               await _feito(_rede.desativarMembro(m.id), 'Usuário desativado');
             }
           }, icone: Icons.block_outlined),
@@ -273,9 +290,8 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
               ? 'Ver e controlar a tela de ${d.nomeMostrado}'
               : situacao,
           child: OutlinedButton.icon(
-            onPressed: d.acessoMaster
-                ? () => connect(context, d.rustdeskId)
-                : null,
+            onPressed:
+                d.acessoMaster ? () => connect(context, d.rustdeskId) : null,
             icon: const Icon(Icons.desktop_windows_outlined, size: 18),
             label: const Text('Acessar'),
           ),
@@ -305,14 +321,17 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
         }, icone: Icons.folder_shared_outlined),
         const PopupMenuDivider(),
         _item('Remover da rede', () async {
-          if (await confirmarNaRede('Remover ${d.nomeMostrado} da rede',
+          if (await confirmarNaRede(
+              'Remover ${d.nomeMostrado} da rede',
               'O computador sai da rede e o acesso master dele é apagado. Para voltar, convide de novo.',
               'Remover')) {
-            await _feito(_rede.removerAparelho(d.id), 'Computador removido da rede');
+            await _feito(
+                _rede.removerAparelho(d.id), 'Computador removido da rede');
           }
         }, icone: Icons.remove_circle_outline),
         _item('Liberar este ID', () async {
-          if (await confirmarNaRede('Liberar o ID ${d.rustdeskId}',
+          if (await confirmarNaRede(
+              'Liberar o ID ${d.rustdeskId}',
               'Use quando o computador foi formatado. Ele sai da rede e registra '
                   'de novo ao abrir o OMNIA.',
               'Liberar')) {
@@ -334,7 +353,8 @@ class _OmniaPessoasPageState extends State<OmniaPessoasPage> {
       '$quem, $situacao${c.compartilhaPastas ? ', compartilha as pastas' : ''}',
       fim: TextButton(
         onPressed: () async {
-          if (await confirmarNaRede('Cancelar o convite',
+          if (await confirmarNaRede(
+              'Cancelar o convite',
               'O computador ${c.rustdeskIdDestino} não vai mais ver este convite.',
               'Cancelar convite')) {
             await _feito(_rede.cancelarConvite(c.id), 'Convite cancelado');

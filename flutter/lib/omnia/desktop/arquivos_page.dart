@@ -8,7 +8,9 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/omnia/intranet.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/server_card.dart' show pastasNaLista;
-import 'package:flutter_hbb/omnia/widgets/pastas_lista.dart';
+import 'package:flutter_hbb/omnia/widgets/inicio_layout.dart'
+    show kOmniaLarguraConteudo;
+import 'package:flutter_hbb/omnia/widgets/status_hero.dart' show OmniaUnidade;
 
 class OmniaArquivosPage extends StatefulWidget {
   const OmniaArquivosPage({super.key});
@@ -53,10 +55,9 @@ class _OmniaArquivosPageState extends State<OmniaArquivosPage> {
     _refresh();
   }
 
-  Widget _card(OmniaPalette p, List<Widget> children) => Container(
-        margin: const EdgeInsets.only(bottom: OmniaUi.s4),
-        padding: const EdgeInsets.all(OmniaUi.s4),
-        decoration: OmniaUi.cartao(p),
+  /// Seção sem caixa, como no Início; a linha fina separa uma da outra.
+  Widget _card(OmniaPalette p, List<Widget> children) => Padding(
+        padding: const EdgeInsets.only(bottom: OmniaUi.s5),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: children),
       );
@@ -76,71 +77,101 @@ class _OmniaArquivosPageState extends State<OmniaArquivosPage> {
           ? 'Todas conectadas. Clique numa pasta para abrir no Explorador.'
           : 'O OMNIA liga todas as pastas do servidor, cada uma numa letra.';
     } else if (s.inNetwork) {
-      apoio = 'O master ainda não marcou qual computador compartilha as pastas.';
+      apoio =
+          'O master ainda não marcou qual computador compartilha as pastas.';
     } else {
-      apoio = 'Este computador não está numa rede OMNIA. Configure o servidor à mão.';
+      apoio =
+          'Este computador não está numa rede OMNIA. Configure o servidor à mão.';
     }
     return ListView(
-      padding: const EdgeInsets.all(OmniaUi.s5),
+      padding: const EdgeInsets.fromLTRB(
+          OmniaUi.s6, OmniaUi.s6 - 4, OmniaUi.s6, OmniaUi.s6),
       children: [
-        Text('Arquivos', style: OmniaUi.tituloPagina(p)),
-        const SizedBox(height: OmniaUi.s4),
-        if (Platform.isWindows)
-          _card(p, [
-            Text('Pastas da empresa', style: OmniaUi.titulo(p)),
-            const SizedBox(height: OmniaUi.s1),
-            Text(apoio, style: OmniaUi.apoio(p)),
-            if (pastas.isNotEmpty) ...[
-              const SizedBox(height: OmniaUi.s3),
-              OmniaPastasLista(
-                  pastas: pastas,
-                  onAbrir: (x) {
-                    final l = x.letra;
-                    if (l != null) Omnia.abrirLetra(l);
-                  }),
-            ],
-            if (s != null && (!todas || !configured)) ...[
-              const SizedBox(height: OmniaUi.s3),
-              if (configured)
-                ElevatedButton.icon(
-                  onPressed: _busy ? null : _conectar,
-                  icon: _busy
-                      ? SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: p.muted))
-                      : const Icon(Icons.link, size: 18),
-                  label: Text(_busy ? 'Conectando...' : 'Conectar pastas'),
-                )
-              else if (!s.inNetwork)
-                ElevatedButton.icon(
-                  onPressed: _settings,
-                  icon: const Icon(Icons.settings_outlined, size: 18),
-                  label: const Text('Configurar'),
-                ),
-            ],
-            if (_message.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: OmniaUi.s2),
-                child: Text(_message,
-                    style: OmniaUi.apoio(p).copyWith(color: p.off)),
-              ),
-          ]),
-        _card(p, [
-          Text('Transferir arquivos com o servidor', style: OmniaUi.titulo(p)),
-          const SizedBox(height: OmniaUi.s1),
-          Text('Abre as pastas do servidor numa janela para enviar e baixar.',
-              style: OmniaUi.apoio(p)),
-          const SizedBox(height: OmniaUi.s3),
-          OutlinedButton.icon(
-            onPressed: Omnia.serverId.isEmpty
-                ? null
-                : () => connect(context, Omnia.serverId, isFileTransfer: true),
-            icon: const Icon(Icons.drive_folder_upload_outlined, size: 18),
-            label: const Text('Abrir a transferência'),
+        Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kOmniaLarguraConteudo),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Arquivos', style: OmniaUi.tituloPagina(p)),
+                const SizedBox(height: OmniaUi.s5),
+                if (Platform.isWindows)
+                  _card(p, [
+                    Text('Pastas da empresa', style: OmniaUi.titulo(p)),
+                    const SizedBox(height: OmniaUi.s1),
+                    Text(apoio, style: OmniaUi.apoio(p)),
+                    if (pastas.isNotEmpty) ...[
+                      const SizedBox(height: OmniaUi.s4),
+                      Wrap(
+                        spacing: OmniaUi.s3,
+                        runSpacing: OmniaUi.s3,
+                        children: [
+                          for (final x in pastas)
+                            OmniaUnidade(
+                                pasta: x,
+                                onAbrir: (y) {
+                                  final l = y.letra;
+                                  if (l != null) Omnia.abrirLetra(l);
+                                }),
+                        ],
+                      ),
+                    ],
+                    if (s != null && (!todas || !configured)) ...[
+                      const SizedBox(height: OmniaUi.s3),
+                      if (configured)
+                        ElevatedButton.icon(
+                          onPressed: _busy ? null : _conectar,
+                          icon: _busy
+                              ? SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2, color: p.muted))
+                              : const Icon(Icons.link, size: 18),
+                          label:
+                              Text(_busy ? 'Conectando...' : 'Conectar pastas'),
+                        )
+                      else if (!s.inNetwork)
+                        ElevatedButton.icon(
+                          onPressed: _settings,
+                          icon: const Icon(Icons.settings_outlined, size: 18),
+                          label: const Text('Configurar'),
+                        ),
+                    ],
+                    if (_message.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: OmniaUi.s2),
+                        child: Text(_message,
+                            style: OmniaUi.apoio(p).copyWith(color: p.off)),
+                      ),
+                  ]),
+                if (Platform.isWindows) ...[
+                  Divider(height: 1, color: p.line),
+                  const SizedBox(height: OmniaUi.s5),
+                ],
+                _card(p, [
+                  Text('Transferir arquivos com o servidor',
+                      style: OmniaUi.titulo(p)),
+                  const SizedBox(height: OmniaUi.s1),
+                  Text(
+                      'Abre as pastas do servidor numa janela para enviar e baixar.',
+                      style: OmniaUi.apoio(p)),
+                  const SizedBox(height: OmniaUi.s3),
+                  OutlinedButton.icon(
+                    onPressed: Omnia.serverId.isEmpty
+                        ? null
+                        : () => connect(context, Omnia.serverId,
+                            isFileTransfer: true),
+                    icon: const Icon(Icons.drive_folder_upload_outlined,
+                        size: 18),
+                    label: const Text('Abrir a transferência'),
+                  ),
+                ]),
+              ],
+            ),
           ),
-        ]),
+        )
       ],
     );
   }

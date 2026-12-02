@@ -9,10 +9,13 @@ import 'package:flutter_hbb/omnia/intranet_state.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
 
 class StatusRing extends StatelessWidget {
-  const StatusRing({super.key, required this.dots, this.size = 76});
+  const StatusRing({super.key, required this.dots, this.size = 76, this.fundo});
 
   final List<DotState> dots;
   final double size;
+
+  /// Cor atrás do anel (o recorte dos pontos usa ela). Padrão: cartão.
+  final Color? fundo;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +27,7 @@ class StatusRing extends StatelessWidget {
         painter: StatusRingPainter(
           dots: dots,
           ring: p.text,
-          cutout: p.panel,
+          cutout: fundo ?? p.panel,
           colors: DotState.values.map((s) => dotColor(s, p)).toList(),
         ),
       ),

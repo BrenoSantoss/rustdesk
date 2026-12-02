@@ -1,14 +1,15 @@
-// OMNIA: página Início do Windows (layout A): avisos, convite da rede,
-// servidor em destaque, cartão da rede e acesso a outro computador.
+// OMNIA: página Início do Windows: avisos, convite da rede, a situação da
+// empresa em destaque, "Acessar outro computador" e, no pé, a rede.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/omnia/desktop/quick_connect.dart';
-import 'package:flutter_hbb/omnia/palette.dart';
+import 'package:flutter_hbb/omnia/rede/controlador.dart';
 import 'package:flutter_hbb/omnia/rede/dialogos.dart';
 import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:flutter_hbb/omnia/rede/widgets.dart';
 import 'package:flutter_hbb/omnia/server_card.dart';
+import 'package:flutter_hbb/omnia/widgets/inicio_layout.dart';
 
 class OmniaInicioPage extends StatefulWidget {
   const OmniaInicioPage({super.key, required this.banner, this.onPessoas});
@@ -35,9 +36,8 @@ class _OmniaInicioPageState extends State<OmniaInicioPage> {
     final rede = OmniaRedeApp.rede;
     return ListenableBuilder(
       listenable: rede,
-      builder: (context, _) => ListView(
-        padding: const EdgeInsets.all(OmniaUi.s5),
-        children: [
+      builder: (context, _) => OmniaInicioLayout(
+        avisos: [
           widget.banner,
           ConviteBanner(
             convites: rede.estado?.convites ?? const [],
@@ -50,20 +50,20 @@ class _OmniaInicioPageState extends State<OmniaInicioPage> {
                       : 'Convite recusado'));
             },
           ),
-          const OmniaServerCard(),
-          const SizedBox(height: OmniaUi.s4),
-          RedeCard(
-            fase: rede.fase,
-            estado: rede.estado,
-            masterLogado: rede.masterLogado,
-            onCriarRede: abrirCriarRede,
-            onEntrarMaster: abrirEntrarMaster,
-            onPessoas: widget.onPessoas,
-            onSairMaster: rede.sairMaster,
-          ),
-          const SizedBox(height: OmniaUi.s4),
-          const OmniaQuickConnect(),
         ],
+        situacao: const OmniaServerCard(),
+        acessar: const OmniaQuickConnect(),
+        rede: rede.fase == FaseRede.naoConfigurado
+            ? null
+            : RedeCard(
+                fase: rede.fase,
+                estado: rede.estado,
+                masterLogado: rede.masterLogado,
+                onCriarRede: abrirCriarRede,
+                onEntrarMaster: abrirEntrarMaster,
+                onPessoas: widget.onPessoas,
+                onSairMaster: rede.sairMaster,
+              ),
       ),
     );
   }

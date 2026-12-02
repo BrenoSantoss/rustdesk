@@ -9,8 +9,9 @@ import 'package:flutter_hbb/omnia/rede/modelos.dart';
 
 BoxDecoration _cartao(OmniaPalette p, {Color? borda}) => BoxDecoration(
       color: p.panel,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: borda ?? p.line, width: borda == null ? 1 : 1.5),
+      borderRadius: BorderRadius.circular(OmniaUi.raio),
+      border:
+          Border.all(color: borda ?? p.line, width: borda == null ? 1 : 1.5),
     );
 
 TextStyle _titulo(OmniaPalette p) =>
@@ -42,8 +43,8 @@ class ConviteBanner extends StatelessWidget {
       children: [
         for (final c in convites)
           Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.only(bottom: OmniaUi.s5),
+            padding: const EdgeInsets.all(OmniaUi.s4),
             decoration: _cartao(p, borda: p.primary),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,7 +125,8 @@ class RedeCard extends StatelessWidget {
         corLinha = p.off;
         break;
       case FaseRede.semRede:
-        linha = 'Para entrar numa rede que já existe, peça um convite ao master';
+        linha =
+            'Para entrar numa rede que já existe, peça um convite ao master';
         if (onCriarRede != null) {
           botoes.add(ElevatedButton.icon(
             onPressed: onCriarRede,
@@ -142,7 +144,8 @@ class RedeCard extends StatelessWidget {
         if (e?.souMaster == true) {
           if (masterLogado) {
             if (onPessoas != null) {
-              botoes.add(ElevatedButton.icon(
+              // Contornado: o botão cheio da tela é o das pastas.
+              botoes.add(OutlinedButton.icon(
                 onPressed: onPessoas,
                 icon: const Icon(Icons.people_alt_outlined, size: 18),
                 label: const Text('Pessoas e computadores'),
@@ -165,33 +168,64 @@ class RedeCard extends StatelessWidget {
         break;
     }
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cartao(p),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(titulo, style: _titulo(p)),
-          if (linha != null) ...[
-            const SizedBox(height: 4),
-            Text(linha,
-                style: TextStyle(
-                    fontWeight: FontWeight.w500, color: corLinha ?? p.muted)),
-          ],
-          if (fase == FaseRede.semContato)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                  'O acesso remoto e as pastas continuam funcionando.',
-                  style: TextStyle(fontSize: 12.5, color: p.muted)),
-            ),
-          if (botoes.isNotEmpty) ...[
-            const SizedBox(height: 12),
+    // Faixa discreta no pé do Início (sem caixa): a rede é contexto, não a
+    // tarefa principal da tela.
+    final info = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: p.primarySoft,
+            borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+          ),
+          child: Icon(Icons.hub_outlined, size: 20, color: p.primaryText),
+        ),
+        const SizedBox(width: OmniaUi.s3),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(titulo, style: _titulo(p)),
+              if (linha != null)
+                Text(linha,
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: corLinha ?? p.muted)),
+              if (fase == FaseRede.semContato)
+                Text('O acesso remoto e as pastas continuam funcionando.',
+                    style: TextStyle(fontSize: 12.5, color: p.muted)),
+            ],
+          ),
+        ),
+      ],
+    );
+    return LayoutBuilder(builder: (context, c) {
+      // Abaixo disso o nome da rede quebrava em duas linhas ao lado dos
+      // botões (visto na prévia de 700 px): os botões vão para baixo.
+      final largo = c.maxWidth >= 680;
+      if (botoes.isEmpty) return info;
+      if (!largo) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            info,
+            const SizedBox(height: OmniaUi.s3),
             Wrap(spacing: 8, runSpacing: 8, children: botoes),
           ],
-        ],
-      ),
-    );
+        );
+      }
+      return Row(children: [
+        Expanded(child: info),
+        const SizedBox(width: OmniaUi.s4),
+        Wrap(spacing: 8, runSpacing: 8, children: botoes),
+      ]);
+    });
   }
 }
 
@@ -406,7 +440,8 @@ class SeloNaRede extends StatelessWidget {
         borderRadius: BorderRadius.circular(9),
       ),
       child: Text('Na rede',
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: p.ok)),
+          style: TextStyle(
+              fontSize: 11, fontWeight: FontWeight.w600, color: p.ok)),
     );
   }
 }

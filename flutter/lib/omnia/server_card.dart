@@ -1,6 +1,6 @@
-// OMNIA: cartão "Servidor da empresa", em destaque no Início (Windows e
-// Android). Anel com os três testes, as pastas da rede (todas, ligadas
-// sozinhas) e um botão só por situação.
+// OMNIA: situação da empresa no Início (Windows e Android). No Windows é o
+// topo da tela, sem caixa: o anel do logo como indicador, a situação em letra
+// grande e as pastas como unidades. No celular, a mesma coisa num cartão.
 
 import 'dart:async';
 
@@ -11,15 +11,30 @@ import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/rede/dialogos.dart';
 import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:flutter_hbb/omnia/widgets/pastas_lista.dart';
-import 'package:flutter_hbb/omnia/widgets/status_ring.dart';
+import 'package:flutter_hbb/omnia/widgets/status_hero.dart';
 
 List<PastaNaLista> pastasNaLista(List<SituacaoPasta> s) =>
     [for (final x in s) PastaNaLista(x.pasta, x.letra, x.ligada, x.erro)];
 
+/// Situação mostrada no próprio servidor das pastas.
+IntranetView visaoDoServidor(List<String> pastas) => IntranetView(
+      headline: 'Este computador é o servidor das pastas',
+      tone: DotState.ok,
+      checks: [
+        const IntranetCheck(DotState.ok, 'Servidor ligado'),
+        const IntranetCheck(DotState.ok, 'Na rede da empresa'),
+        pastas.isEmpty
+            ? const IntranetCheck(
+                DotState.warn, 'Nenhuma pasta compartilhada neste Windows')
+            : IntranetCheck(DotState.ok, 'Compartilhando ${pastas.join(', ')}'),
+      ],
+      primaryAction: IntranetAction.none,
+    );
+
 class OmniaServerCard extends StatefulWidget {
   const OmniaServerCard({super.key, this.compact = false});
 
-  /// Versão menor, para o celular.
+  /// Versão em cartão, para o celular.
   final bool compact;
 
   @override
@@ -113,180 +128,57 @@ class _OmniaServerCardState extends State<OmniaServerCard> {
     if (letra != null) await Omnia.abrirLetra(letra);
   }
 
-  /// No próprio servidor das pastas: ele não liga pasta em si mesmo.
-  Widget _cartaoDoServidor(OmniaPalette p) {
-    final pastas = OmniaRedeApp.rede.minhasPastas;
-    return Container(
-      padding: EdgeInsets.all(widget.compact ? OmniaUi.s3 : OmniaUi.s4),
-      decoration: OmniaUi.cartao(p),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Servidor da empresa', style: OmniaUi.titulo(p)),
-          const SizedBox(height: OmniaUi.s1),
-          Row(children: [
-            Icon(Icons.check_circle, size: 16, color: p.ok),
-            const SizedBox(width: OmniaUi.s2),
-            Expanded(
-              child: Text('Este computador compartilha as pastas da rede',
-                  style: OmniaUi.corpo(p)
-                      .copyWith(fontWeight: FontWeight.w500, color: p.ok)),
-            ),
-          ]),
-          const SizedBox(height: OmniaUi.s3),
-          if (pastas.isEmpty)
-            Text('Nenhuma pasta compartilhada neste Windows.',
-                style: OmniaUi.apoio(p))
-          else
-            Wrap(
-              spacing: OmniaUi.s2,
-              runSpacing: OmniaUi.s2,
-              children: [
-                for (final nome in pastas)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: OmniaUi.s3, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: p.panel2,
-                      borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
-                    ),
-                    child: Text(nome, style: OmniaUi.corpo(p)),
-                  ),
-              ],
-            ),
-          const SizedBox(height: OmniaUi.s3),
-          OutlinedButton.icon(
-            onPressed: abrirPastasDoServidor,
-            icon: const Icon(Icons.folder_shared_outlined, size: 18),
-            label: const Text('Abrir as pastas'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _botaoPrincipal(IntranetView v) {
-    final p = OmniaPalette.of(context);
-    switch (v.primaryAction) {
-      case IntranetAction.configure:
-        return ElevatedButton.icon(
-          onPressed: _busy ? null : _settings,
-          icon: const Icon(Icons.settings_outlined, size: 18),
-          label: const Text('Configurar'),
-        );
-      case IntranetAction.connectFolder:
-        return ElevatedButton.icon(
-          onPressed: _busy ? null : _conectar,
-          icon: _busy
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2, color: p.muted))
-              : const Icon(Icons.link, size: 18),
-          label: Text(_busy ? 'Conectando...' : 'Conectar pastas'),
-        );
-      case IntranetAction.openFolder:
-        return TextButton.icon(
-          onPressed: _busy ? null : _desconectar,
-          icon: const Icon(Icons.link_off, size: 18),
-          label: const Text('Desconectar'),
-        );
-      case IntranetAction.none:
-        return const SizedBox.shrink();
-    }
-  }
+  Widget _moldura(OmniaPalette p, Widget filho) => widget.compact
+      ? Container(
+          padding: const EdgeInsets.all(OmniaUi.s4),
+          decoration: OmniaUi.cartao(p),
+          child: filho,
+        )
+      : filho;
 
   @override
   Widget build(BuildContext context) {
     final p = OmniaPalette.of(context);
-    if (isWindows && Omnia.souOServidor) return _cartaoDoServidor(p);
-    final v = _view;
-    final compact = widget.compact;
-    final pastas = isWindows ? pastasNaLista(Omnia.pastas) : <PastaNaLista>[];
-    return Container(
-      padding: EdgeInsets.all(compact ? OmniaUi.s3 : OmniaUi.s4),
-      decoration: OmniaUi.cartao(p),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          StatusRing(
-            dots: v?.dots ?? const [DotState.idle, DotState.idle, DotState.idle],
-            size: compact ? 56 : 72,
-          ),
-          SizedBox(width: compact ? OmniaUi.s3 : OmniaUi.s4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Expanded(
-                    child: Text('Servidor da empresa', style: OmniaUi.titulo(p)),
-                  ),
-                  // Numa rede tudo é automático: a engrenagem só aparece
-                  // para quem configura à mão.
-                  if (!Omnia.naRede)
-                    IconButton(
-                      tooltip: 'Configurar o servidor das pastas',
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.settings_outlined,
-                          size: 20, color: p.muted),
-                      onPressed: _busy ? null : _settings,
-                    ),
-                ]),
-                Text(
-                  v?.headline ?? 'Verificando a rede...',
-                  style: OmniaUi.corpo(p).copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: v == null ? p.muted : dotColor(v.tone, p)),
-                ),
-                if (v != null) ...[
-                  const SizedBox(height: OmniaUi.s2),
-                  Wrap(
-                    spacing: OmniaUi.s4,
-                    runSpacing: OmniaUi.s1,
-                    children: [
-                      for (final c in v.checks)
-                        Row(mainAxisSize: MainAxisSize.min, children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                                color: dotColor(c.state, p),
-                                shape: BoxShape.circle),
-                          ),
-                          const SizedBox(width: OmniaUi.s2),
-                          Text(c.label, style: OmniaUi.apoio(p)),
-                        ]),
-                    ],
-                  ),
-                  if (pastas.isNotEmpty) ...[
-                    const SizedBox(height: OmniaUi.s3),
-                    OmniaPastasLista(pastas: pastas, onAbrir: _abrir),
-                  ],
-                  const SizedBox(height: OmniaUi.s3),
-                  Wrap(spacing: OmniaUi.s2, runSpacing: OmniaUi.s2, children: [
-                    _botaoPrincipal(v),
-                    // No celular não há unidade de rede: transferência.
-                    if (!isWindows && Omnia.serverId.isNotEmpty)
-                      OutlinedButton.icon(
-                        onPressed: () => connect(context, Omnia.serverId,
-                            isFileTransfer: true),
-                        icon: const Icon(Icons.folder_shared_outlined, size: 18),
-                        label: const Text('Arquivos do servidor'),
-                      ),
-                  ]),
-                ],
-                if (_message.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: OmniaUi.s2),
-                    child: Text(_message,
-                        style: OmniaUi.apoio(p)
-                            .copyWith(color: _erro ? p.off : p.muted)),
-                  ),
-              ],
+    if (isWindows && Omnia.souOServidor) {
+      return _moldura(
+        p,
+        OmniaStatusHero(
+          view: visaoDoServidor(OmniaRedeApp.rede.minhasPastas),
+          compact: widget.compact,
+          extras: [
+            OutlinedButton.icon(
+              onPressed: abrirPastasDoServidor,
+              icon: const Icon(Icons.folder_shared_outlined, size: 18),
+              label: const Text('Abrir as pastas'),
             ),
-          ),
+          ],
+        ),
+      );
+    }
+    return _moldura(
+      p,
+      OmniaStatusHero(
+        view: _view,
+        compact: widget.compact,
+        pastas: isWindows ? pastasNaLista(Omnia.pastas) : const [],
+        ocupado: _busy,
+        mensagem: _message,
+        erro: _erro,
+        onConectar: _conectar,
+        onDesconectar: _desconectar,
+        // Numa rede tudo é automático: a engrenagem só aparece para quem
+        // configura à mão.
+        onConfigurar: Omnia.naRede ? null : _settings,
+        onAbrir: _abrir,
+        extras: [
+          // No celular não há unidade de rede: transferência de arquivos.
+          if (!isWindows && Omnia.serverId.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () =>
+                  connect(context, Omnia.serverId, isFileTransfer: true),
+              icon: const Icon(Icons.folder_shared_outlined, size: 18),
+              label: const Text('Arquivos do servidor'),
+            ),
         ],
       ),
     );
