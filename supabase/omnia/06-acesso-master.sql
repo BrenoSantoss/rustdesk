@@ -246,10 +246,13 @@ begin
     insert into omnia.dispositivos (rede_id, rustdesk_id, compartilha_pastas)
     values (v_rede, 'teste-b', true);
 
+    -- Duas instruções: numa só, a subconsulta enxerga a foto de antes da
+    -- função gravar.
     r := r || jsonb_build_object('item', 'computador da rede guarda a senha e o serviço',
-      'ok', public.omnia_informar_acesso(t_a, 'teste-a', 'Abcdefgh12345678XYZ', true) = 'ok'
-            and (select acesso_segredo is not null and servico_ativo
-                   from omnia.dispositivos where id = v_a));
+      'ok', public.omnia_informar_acesso(t_a, 'teste-a', 'Abcdefgh12345678XYZ', true) = 'ok');
+    r := r || jsonb_build_object('item', 'o cadastro marca a senha guardada e o serviço ativo',
+      'ok', (select acesso_segredo is not null and servico_ativo
+               from omnia.dispositivos where id = v_a));
     select acesso_segredo into v_seg from omnia.dispositivos where id = v_a;
     r := r || jsonb_build_object('item', 'a senha fica criptografada no cofre',
       'ok', exists (select 1 from vault.secrets where id = v_seg)
