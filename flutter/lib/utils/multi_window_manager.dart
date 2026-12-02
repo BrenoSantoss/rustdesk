@@ -231,6 +231,7 @@ class RustDeskMultiWindowManager {
     bool? isRDP,
     bool? isSharedPassword,
     String? connToken,
+    bool escondido = false,
   }) async {
     var params = {
       "type": type.index,
@@ -252,6 +253,10 @@ class RustDeskMultiWindowManager {
     }
     if (loginMethod.isNotEmpty) {
       params['loginMethod'] = loginMethod;
+    }
+    // OMNIA: a janela abre e fica escondida (túnel das pastas por trás).
+    if (escondido) {
+      params['escondido'] = true;
     }
     final msg = jsonEncode(params);
 
@@ -344,6 +349,7 @@ class RustDeskMultiWindowManager {
     bool? isSharedPassword,
     bool? forceRelay,
     String? connToken,
+    bool escondido = false,
   }) async {
     return await newSession(
       WindowType.PortForward,
@@ -356,6 +362,7 @@ class RustDeskMultiWindowManager {
       isRDP: isRDP,
       isSharedPassword: isSharedPassword,
       connToken: connToken,
+      escondido: escondido,
     );
   }
 

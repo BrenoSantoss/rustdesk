@@ -426,6 +426,84 @@ class PastasServidorLista extends StatelessWidget {
   }
 }
 
+/// Níveis de quem entra na rede, na ordem em que aparecem.
+const Map<String, String> kOmniaNiveis = {
+  'master': 'Master',
+  'tecnico': 'Técnico',
+  'usuario': 'Usuário',
+};
+
+/// Escolha do nível (Master, Técnico, Usuário) em três botões dentro da
+/// própria janela. Sem lista suspensa: ela abria por baixo das janelas do
+/// OMNIA, travava os campos e ficava presa na tela depois de fechar.
+class EscolhaDeNivel extends StatelessWidget {
+  const EscolhaDeNivel({
+    super.key,
+    required this.valor,
+    required this.onMudar,
+    this.habilitado = true,
+  });
+
+  final String valor;
+  final ValueChanged<String> onMudar;
+  final bool habilitado;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = OmniaPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Nível', style: OmniaUi.apoio(p)),
+        const SizedBox(height: OmniaUi.s1),
+        Row(children: [
+          for (final e in kOmniaNiveis.entries) ...[
+            if (e.key != kOmniaNiveis.keys.first)
+              const SizedBox(width: OmniaUi.s2),
+            Expanded(child: _opcao(p, e.key, e.value)),
+          ],
+        ]),
+      ],
+    );
+  }
+
+  Widget _opcao(OmniaPalette p, String chave, String rotulo) {
+    final sel = chave == valor;
+    return Semantics(
+      button: true,
+      selected: sel,
+      enabled: habilitado,
+      label: 'Nível $rotulo',
+      excludeSemantics: true,
+      onTap: habilitado ? () => onMudar(chave) : null,
+      child: Material(
+        color: sel ? p.primarySoft : p.panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+          side: BorderSide(
+              color: sel ? p.primaryText : p.line, width: sel ? 1.5 : 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(OmniaUi.raioPequeno),
+          onTap: habilitado ? () => onMudar(chave) : null,
+          child: Container(
+            height: OmniaUi.alvoMinimo,
+            alignment: Alignment.center,
+            child: Text(
+              rotulo,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: sel ? FontWeight.w600 : FontWeight.w400,
+                color: !habilitado ? p.muted : (sel ? p.primaryText : p.text),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Selo pequeno para computador que já está na rede.
 class SeloNaRede extends StatelessWidget {
   const SeloNaRede({super.key});

@@ -65,7 +65,10 @@ class _PortForwardTabPageState extends State<PortForwardTabPage> {
         final args = jsonDecode(call.arguments);
         final id = args['id'];
         final isRDP = args['isRDP'];
-        windowOnTop(windowId());
+        // OMNIA: o túnel das pastas não traz a janela para a frente.
+        if (args['escondido'] != true) {
+          windowOnTop(windowId());
+        }
         if (tabController.state.value.tabs.indexWhere((e) => e.key == id) >=
             0) {
           debugPrint("port forward $id exists");
@@ -93,9 +96,11 @@ class _PortForwardTabPageState extends State<PortForwardTabPage> {
         reloadCurrentWindow();
       }
     });
-    Future.delayed(Duration.zero, () {
-      restoreWindowPosition(WindowType.PortForward, windowId: windowId());
-    });
+    if (widget.params['escondido'] != true) {
+      Future.delayed(Duration.zero, () {
+        restoreWindowPosition(WindowType.PortForward, windowId: windowId());
+      });
+    }
   }
 
   @override

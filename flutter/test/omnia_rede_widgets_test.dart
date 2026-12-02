@@ -18,12 +18,31 @@ const convite = Convite(
     expiraEm: null);
 
 const estadoMaster = EstadoAparelho(
-    registrado: true, redeId: 'r1', redeNome: 'GS', usuario: 'breno', nivel: 'master');
+    registrado: true,
+    redeId: 'r1',
+    redeNome: 'GS',
+    usuario: 'breno',
+    nivel: 'master');
 
 const membros = [
-  Membro(id: 'id-breno', usuario: 'breno', nome: 'Breno', nivel: 'master', ativo: true),
-  Membro(id: 'id-joao', usuario: 'joao', nome: 'João', nivel: 'usuario', ativo: true),
-  Membro(id: 'id-ana', usuario: 'ana', nome: 'Ana', nivel: 'usuario', ativo: false),
+  Membro(
+      id: 'id-breno',
+      usuario: 'breno',
+      nome: 'Breno',
+      nivel: 'master',
+      ativo: true),
+  Membro(
+      id: 'id-joao',
+      usuario: 'joao',
+      nome: 'João',
+      nivel: 'usuario',
+      ativo: true),
+  Membro(
+      id: 'id-ana',
+      usuario: 'ana',
+      nome: 'Ana',
+      nivel: 'usuario',
+      ativo: false),
 ];
 
 const servidor = DispositivoRede(
@@ -39,7 +58,8 @@ const servidor = DispositivoRede(
 
 void main() {
   group('ConviteBanner', () {
-    testWidgets('mostra quem convidou e o usuário, e Aceitar responde true', (tester) async {
+    testWidgets('mostra quem convidou e o usuário, e Aceitar responde true',
+        (tester) async {
       Convite? respondido;
       bool? aceitou;
       await tester.pumpWidget(host(ConviteBanner(
@@ -49,7 +69,9 @@ void main() {
           aceitou = a;
         },
       )));
-      expect(find.textContaining('Breno convidou este computador para a rede GS'), findsOneWidget);
+      expect(
+          find.textContaining('Breno convidou este computador para a rede GS'),
+          findsOneWidget);
       expect(find.textContaining('entrando como joao'), findsOneWidget);
       await tester.tap(find.text('Aceitar'));
       expect(respondido, convite);
@@ -59,42 +81,51 @@ void main() {
     testWidgets('ocupado desliga os dois botões', (tester) async {
       await tester.pumpWidget(host(ConviteBanner(
           convites: const [convite], onResponder: (_, __) {}, ocupado: true)));
-      final aceitar = tester.widget<ElevatedButton>(
-          find.ancestor(of: find.text('Aceitar'), matching: find.byType(ElevatedButton)));
-      final recusar = tester.widget<OutlinedButton>(
-          find.ancestor(of: find.text('Recusar'), matching: find.byType(OutlinedButton)));
+      final aceitar = tester.widget<ElevatedButton>(find.ancestor(
+          of: find.text('Aceitar'), matching: find.byType(ElevatedButton)));
+      final recusar = tester.widget<OutlinedButton>(find.ancestor(
+          of: find.text('Recusar'), matching: find.byType(OutlinedButton)));
       expect(aceitar.onPressed, isNull);
       expect(recusar.onPressed, isNull);
     });
 
     testWidgets('sem convites não desenha nada', (tester) async {
-      await tester.pumpWidget(host(ConviteBanner(convites: const [], onResponder: (_, __) {})));
+      await tester.pumpWidget(
+          host(ConviteBanner(convites: const [], onResponder: (_, __) {})));
       expect(find.byType(Text), findsNothing);
     });
   });
 
   group('RedeCard', () {
     testWidgets('naoConfigurado não desenha nada', (tester) async {
-      await tester.pumpWidget(host(const RedeCard(fase: FaseRede.naoConfigurado, masterLogado: false)));
+      await tester.pumpWidget(host(
+          const RedeCard(fase: FaseRede.naoConfigurado, masterLogado: false)));
       expect(find.byType(Text), findsNothing);
     });
 
     testWidgets('semRede mostra Criar rede intranet', (tester) async {
       var criou = false;
       await tester.pumpWidget(host(RedeCard(
-          fase: FaseRede.semRede, masterLogado: false, onCriarRede: () => criou = true)));
-      expect(find.text('Para entrar numa rede que já existe, peça um convite ao master'),
+          fase: FaseRede.semRede,
+          masterLogado: false,
+          onCriarRede: () => criou = true)));
+      expect(
+          find.text(
+              'Para entrar numa rede que já existe, peça um convite ao master'),
           findsOneWidget);
       await tester.tap(find.text('Criar rede intranet'));
       expect(criou, isTrue);
     });
 
-    testWidgets('semRede sem callback esconde o botão (Android)', (tester) async {
-      await tester.pumpWidget(host(const RedeCard(fase: FaseRede.semRede, masterLogado: false)));
+    testWidgets('semRede sem callback esconde o botão (Android)',
+        (tester) async {
+      await tester.pumpWidget(
+          host(const RedeCard(fase: FaseRede.semRede, masterLogado: false)));
       expect(find.text('Criar rede intranet'), findsNothing);
     });
 
-    testWidgets('naRede: master sem login vê Entrar como master', (tester) async {
+    testWidgets('naRede: master sem login vê Entrar como master',
+        (tester) async {
       await tester.pumpWidget(host(RedeCard(
           fase: FaseRede.naRede,
           estado: estadoMaster,
@@ -108,7 +139,8 @@ void main() {
       expect(find.text('Pessoas e computadores'), findsNothing);
     });
 
-    testWidgets('naRede: master logado vê Pessoas e computadores', (tester) async {
+    testWidgets('naRede: master logado vê Pessoas e computadores',
+        (tester) async {
       var abriu = false;
       await tester.pumpWidget(host(RedeCard(
           fase: FaseRede.naRede,
@@ -125,16 +157,20 @@ void main() {
     testWidgets('naRede sem pessoa', (tester) async {
       await tester.pumpWidget(host(const RedeCard(
           fase: FaseRede.naRede,
-          estado: EstadoAparelho(registrado: true, redeId: 'r1', redeNome: 'GS'),
+          estado:
+              EstadoAparelho(registrado: true, redeId: 'r1', redeNome: 'GS'),
           masterLogado: false)));
       expect(find.text('Computador sem pessoa'), findsOneWidget);
     });
 
     testWidgets('semContato e jaRegistrado', (tester) async {
-      await tester.pumpWidget(host(const RedeCard(fase: FaseRede.semContato, masterLogado: false)));
+      await tester.pumpWidget(
+          host(const RedeCard(fase: FaseRede.semContato, masterLogado: false)));
       expect(find.text('Sem contato com o cadastro da rede'), findsOneWidget);
-      await tester.pumpWidget(host(const RedeCard(fase: FaseRede.jaRegistrado, masterLogado: false)));
-      expect(find.textContaining('já está registrado com outra chave'), findsOneWidget);
+      await tester.pumpWidget(host(
+          const RedeCard(fase: FaseRede.jaRegistrado, masterLogado: false)));
+      expect(find.textContaining('já está registrado com outra chave'),
+          findsOneWidget);
     });
   });
 
@@ -163,7 +199,8 @@ void main() {
       expect(pastas, isFalse);
     });
 
-    testWidgets('com servidor atual, a marca de pastas fica travada', (tester) async {
+    testWidgets('com servidor atual, a marca de pastas fica travada',
+        (tester) async {
       String? membro = 'x';
       bool? pastas;
       await tester.pumpWidget(host(ConvidarFormulario(
@@ -177,7 +214,10 @@ void main() {
         },
         onCancelar: () {},
       )));
-      expect(find.text('Hoje quem compartilha é Servidor. Tire a marca dele antes.'), findsOneWidget);
+      expect(
+          find.text(
+              'Hoje quem compartilha é Servidor. Tire a marca dele antes.'),
+          findsOneWidget);
       await tester.tap(find.text('Compartilha as pastas da rede'));
       await tester.pump();
       await tester.tap(find.text('Enviar convite'));
@@ -224,16 +264,20 @@ void main() {
 
     testWidgets('lista as pastas e abre a clicada', (tester) async {
       String? aberta;
-      await tester.pumpWidget(host(PastasServidorLista(
-          pastas: pastas, onAbrir: (p) => aberta = p)));
-      expect(find.text('Pastas compartilhadas por SVC-SERVIDOR'), findsOneWidget);
+      await tester.pumpWidget(host(
+          PastasServidorLista(pastas: pastas, onAbrir: (p) => aberta = p)));
+      expect(
+          find.text('Pastas compartilhadas por SVC-SERVIDOR'), findsOneWidget);
       await tester.tap(find.text('Fotos RH'));
       expect(aberta, 'Fotos RH');
     });
 
     testWidgets('sem servidor, sem pastas, buscando e erro', (tester) async {
-      await tester.pumpWidget(host(PastasServidorLista(pastas: null, onAbrir: (_) {})));
-      expect(find.textContaining('Nenhum computador da rede compartilha pastas'), findsOneWidget);
+      await tester
+          .pumpWidget(host(PastasServidorLista(pastas: null, onAbrir: (_) {})));
+      expect(
+          find.textContaining('Nenhum computador da rede compartilha pastas'),
+          findsOneWidget);
       await tester.pumpWidget(host(PastasServidorLista(
           pastas: const PastasDaRede(
               servidorId: '1', servidorNome: 'SRV', ipLan: '', pastas: []),
@@ -243,7 +287,9 @@ void main() {
           pastas: null, carregando: true, onAbrir: (_) {})));
       expect(find.text('Buscando as pastas...'), findsOneWidget);
       await tester.pumpWidget(host(PastasServidorLista(
-          pastas: null, erro: 'Sem contato com o cadastro da rede.', onAbrir: (_) {})));
+          pastas: null,
+          erro: 'Sem contato com o cadastro da rede.',
+          onAbrir: (_) {})));
       expect(find.text('Sem contato com o cadastro da rede.'), findsOneWidget);
     });
 
@@ -252,12 +298,54 @@ void main() {
           pastas: pastas,
           titulo: 'Este computador compartilha as pastas da rede',
           onAbrir: (_) {})));
-      expect(find.text('Este computador compartilha as pastas da rede'), findsOneWidget);
+      expect(find.text('Este computador compartilha as pastas da rede'),
+          findsOneWidget);
     });
   });
 
   testWidgets('SeloNaRede', (tester) async {
     await tester.pumpWidget(host(const SeloNaRede()));
     expect(find.text('Na rede'), findsOneWidget);
+  });
+
+  group('EscolhaDeNivel', () {
+    testWidgets('três botões na própria janela, sem lista suspensa',
+        (tester) async {
+      String? escolhido;
+      await tester.pumpWidget(host(
+          EscolhaDeNivel(valor: 'usuario', onMudar: (v) => escolhido = v)));
+      expect(find.text('Master'), findsOneWidget);
+      expect(find.text('Técnico'), findsOneWidget);
+      expect(find.text('Usuário'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is DropdownButton), findsNothing);
+      await tester.tap(find.text('Técnico'));
+      expect(escolhido, 'tecnico');
+      // Nada abre por cima (a lista suspensa ficava presa na tela).
+      expect(find.byType(ModalRoute), findsNothing);
+    });
+
+    testWidgets('o escolhido é anunciado como selecionado', (tester) async {
+      final h = tester.ensureSemantics();
+      await tester
+          .pumpWidget(host(EscolhaDeNivel(valor: 'master', onMudar: (_) {})));
+      expect(
+          tester.getSemantics(find.text('Master')),
+          matchesSemantics(
+              label: 'Nível Master',
+              isButton: true,
+              isSelected: true,
+              hasTapAction: true,
+              hasEnabledState: true,
+              isEnabled: true));
+      h.dispose();
+    });
+
+    testWidgets('desabilitado não muda', (tester) async {
+      String? escolhido;
+      await tester.pumpWidget(host(EscolhaDeNivel(
+          valor: 'usuario', habilitado: false, onMudar: (v) => escolhido = v)));
+      await tester.tap(find.text('Master'));
+      expect(escolhido, isNull);
+    });
   });
 }

@@ -196,15 +196,28 @@ class Omnia {
     return m == null ? -1 : int.parse(m.group(1)!);
   }
 
-  /// Recolhe a janela do túnel (ela precisa continuar aberta, mas não na
-  /// frente) depois que as pastas conectaram por ele.
-  static Future<void> _recolherTunel() async {
+  /// O túnel das pastas roda numa janela que nunca aparece. Esconde de novo
+  /// por garantia (ela pode ter sido reaproveitada de uma sessão visível).
+  static Future<void> _esconderTunel() async {
     for (final id in rustDeskWinManager.janelasDoTipo(WindowType.PortForward)) {
       try {
-        await WindowController.fromWindowId(id).minimize();
+        await WindowController.fromWindowId(id).hide();
       } catch (_) {}
     }
   }
+
+  /// Fecha o túnel (desconectar, ou falha que deixaria uma sessão invisível).
+  static Future<void> _fecharTunel() async {
+    for (final id in rustDeskWinManager.janelasDoTipo(WindowType.PortForward)) {
+      try {
+        await WindowController.fromWindowId(id).close();
+      } catch (_) {}
+    }
+  }
+
+  /// As pastas já ligaram pela intranet uma vez: dá para religar sozinho ao
+  /// abrir, mesmo fora da empresa.
+  static const String _kTunelJaFuncionou = 'omnia-tunel-ok';
 
   static Future<List<String>?> _askLogin(String host) async {
     final user = TextEditingController();
@@ -329,7 +342,10 @@ class Omnia {
         key: kOmniaShares, value: textoDasLetras(plano));
 
     if (resultado.any((s) => s.ligada)) {
-      if (host == '127.0.0.1') await _recolherTunel();
+      if (host == '127.0.0.1') {
+        await _esconderTunel();
+        await bind.mainSetLocalOption(key: _kTunelJaFuncionou, value: 'Y');
+      }
       if (abrirDepois) {
         await Process.start('explorer.exe', ['shell:MyComputerFolder']);
       }
@@ -338,13 +354,14 @@ class Omnia {
     final falhas = resultado.where((s) => !s.ligada).toList();
     if (falhas.isEmpty) return '';
     if (falhas.length == resultado.length) {
+      if (host == '127.0.0.1') await _fecharTunel();
       return 'Nenhuma pasta conectou (${falhas.first.erro}).';
     }
     return 'Não conectou: ${falhas.map((s) => s.pasta).join(', ')}.';
   }
 
   static const String _kTunelNaoAbriu =
-      'Fora da empresa, o túnel até o servidor não abriu. Confira se o servidor está ligado.';
+      'Não deu para alcançar o servidor pela intranet. Confira se ele está ligado.';
 
   /// Abre o túnel das pastas até o servidor, se ainda não estiver aberto.
   static Future<bool> _garantirTunel(BuildContext context, String id) async {
@@ -353,7 +370,8 @@ class Omnia {
       return true;
     }
     if (!context.mounted) return false;
-    await connect(context, id, isTcpTunneling: true);
+    // Sem janela: o túnel é por trás; a pessoa só vê as pastas.
+    await connect(context, id, isTcpTunneling: true, tunelEscondido: true);
     for (var i = 0; i < 40; i++) {
       await Future.delayed(const Duration(seconds: 1));
       if (await portOpen('127.0.0.1', kOmniaTunnelPort,
@@ -414,11 +432,13 @@ class Omnia {
       await _run('net', ['use', letra, '/delete', '/y']);
     }
     _ultimaVista.clear();
+    await _fecharTunel();
     return 'Pastas desconectadas.';
   }
 
-  /// Liga as pastas sozinho ao abrir o OMNIA: só na empresa (fora dela o
-  /// túnel abre uma janela, então espera o botão). Tenta de novo a cada
+  /// Liga as pastas sozinho ao abrir o OMNIA: na empresa, sempre; fora dela,
+  /// pela intranet (sem janela), depois que isso já funcionou uma vez (o
+  /// login do Windows do servidor já está guardado). Tenta de novo a cada
   /// 2 minutos até ligar uma vez.
   static void maybeAutoConnect(
       BuildContext context, void Function(String) onDone) {
@@ -430,7 +450,13 @@ class Omnia {
     if (ultima != null && agora.difference(ultima).inMinutes < 2) return;
     _ultimaTentativaAuto = agora;
     Future.delayed(const Duration(seconds: 2), () async {
-      if (!context.mounted || await _hostAlcancavel(f) == null) return;
+      if (!context.mounted) return;
+      final naEmpresa = await _hostAlcancavel(f) != null;
+      final pelaIntranet = !naEmpresa &&
+          f.serverId.isNotEmpty &&
+          _opt(_kTunelJaFuncionou) == 'Y' &&
+          OmniaRedeApp.rede.masterLogado;
+      if (!naEmpresa && !pelaIntranet) return;
       _autoFeito = true;
       if (!context.mounted) return;
       onDone(await connectFolders(context));

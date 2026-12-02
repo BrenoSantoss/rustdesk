@@ -14,12 +14,6 @@ import 'package:flutter_hbb/omnia/rede/widgets.dart';
 
 OmniaRede get _rede => OmniaRedeApp.rede;
 
-const Map<String, String> kOmniaNiveis = {
-  'master': 'Master',
-  'tecnico': 'Técnico',
-  'usuario': 'Usuário',
-};
-
 Widget _erros(BuildContext context, List<String> erros) {
   final cor = OmniaPalette.of(context).off;
   return Column(
@@ -43,25 +37,17 @@ Widget _campo(TextEditingController c, String rotulo,
     controller: c,
     obscureText: senha,
     autofocus: foco,
-    decoration:
-        InputDecoration(labelText: rotulo, helperText: ajuda, helperMaxLines: 3),
+    decoration: InputDecoration(
+        labelText: rotulo, helperText: ajuda, helperMaxLines: 3),
     onSubmitted: enviar,
   );
 }
 
-Widget _nivel(String valor, ValueChanged<String> mudou) {
-  return DropdownButton<String>(
-    value: valor,
-    isExpanded: true,
-    onChanged: (v) {
-      if (v != null) mudou(v);
-    },
-    items: [
-      for (final e in kOmniaNiveis.entries)
-        DropdownMenuItem(value: e.key, child: Text(e.value)),
-    ],
-  );
-}
+/// Nível em três botões (sem lista suspensa, que travava a janela).
+Widget _nivel(String valor, ValueChanged<String> mudou) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: EscolhaDeNivel(valor: valor, onMudar: mudou),
+    );
 
 void abrirCriarRede() {
   final nomeRede = TextEditingController();
@@ -123,11 +109,14 @@ void abrirCriarRede() {
             _campo(nomeRede, 'Nome da rede', foco: true, ajuda: 'Ex.: GS'),
             _campo(nome, 'Seu nome'),
             _campo(usuario, 'Seu usuário de master',
-                ajuda: 'Letras sem acento, números, ponto, hífen ou sublinhado'),
+                ajuda:
+                    'Letras sem acento, números, ponto, hífen ou sublinhado'),
             _campo(senha, 'Senha',
                 senha: true,
-                ajuda: '8 ou mais caracteres, com maiúscula, minúscula e número'),
-            _campo(repete, 'Repita a senha', senha: true, enviar: (_) => salvar()),
+                ajuda:
+                    '8 ou mais caracteres, com maiúscula, minúscula e número'),
+            _campo(repete, 'Repita a senha',
+                senha: true, enviar: (_) => salvar()),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: lembrar,
@@ -306,13 +295,16 @@ void abrirNovoUsuario() {
           children: [
             _campo(nome, 'Nome', foco: true),
             _campo(usuario, 'Usuário',
-                ajuda: 'Letras sem acento, números, ponto, hífen ou sublinhado'),
+                ajuda:
+                    'Letras sem acento, números, ponto, hífen ou sublinhado'),
             const SizedBox(height: 8),
             _nivel(nivel, (v) => setState(() => nivel = v)),
             _campo(senha, 'Senha',
                 senha: true,
-                ajuda: '8 ou mais caracteres, com maiúscula, minúscula e número'),
-            _campo(repete, 'Repita a senha', senha: true, enviar: (_) => salvar()),
+                ajuda:
+                    '8 ou mais caracteres, com maiúscula, minúscula e número'),
+            _campo(repete, 'Repita a senha',
+                senha: true, enviar: (_) => salvar()),
             _erros(context, erros),
           ],
         ),
@@ -420,8 +412,10 @@ void abrirTrocarSenha(Membro m) {
             _campo(senha, 'Senha nova',
                 senha: true,
                 foco: true,
-                ajuda: '8 ou mais caracteres, com maiúscula, minúscula e número'),
-            _campo(repete, 'Repita a senha', senha: true, enviar: (_) => salvar()),
+                ajuda:
+                    '8 ou mais caracteres, com maiúscula, minúscula e número'),
+            _campo(repete, 'Repita a senha',
+                senha: true, enviar: (_) => salvar()),
             _erros(context, erros),
           ],
         ),
@@ -459,7 +453,8 @@ void abrirRenomear(DispositivoRede d) {
     }
 
     return CustomAlertDialog(
-      title: Text('Renomear ${d.nomeOriginal.isEmpty ? d.rustdeskId : d.nomeOriginal}'),
+      title: Text(
+          'Renomear ${d.nomeOriginal.isEmpty ? d.rustdeskId : d.nomeOriginal}'),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -639,8 +634,7 @@ void abrirVerSenha(DispositivoRede d) {
           Expanded(
             child: SelectableText(
               visivel ? senha! : '•' * senha!.length,
-              style: TextStyle(
-                  fontSize: 15, letterSpacing: 1.2, color: p.text),
+              style: TextStyle(fontSize: 15, letterSpacing: 1.2, color: p.text),
             ),
           ),
           IconButton(
@@ -690,7 +684,8 @@ Future<bool> confirmarNaRede(String titulo, String texto, String botao) async {
       title: Text(titulo),
       content: SizedBox(width: 360, child: Text(texto)),
       actions: [
-        dialogButton('Cancelar', onPressed: () => close(false), isOutline: true),
+        dialogButton('Cancelar',
+            onPressed: () => close(false), isOutline: true),
         dialogButton(botao, onPressed: () => close(true)),
       ],
       onSubmit: () => close(true),

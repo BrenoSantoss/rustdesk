@@ -78,7 +78,11 @@ String normalizeShares(String stored) {
 /// o cartão não piscar entre "conectada" e "não conectada".
 Future<bool> folderCheckWithTimeout(Future<bool> check, Duration limit,
     {bool? previous}) {
-  return check.timeout(limit, onTimeout: () => previous ?? false);
+  // Unidade de rede perdida (ex.: o servidor caiu) faz o Windows responder
+  // com erro (errno 53) em vez de "não existe": conta como não conectada.
+  return check
+      .timeout(limit, onTimeout: () => previous ?? false)
+      .catchError((Object _) => false);
 }
 
 IntranetView describeIntranet(IntranetSnapshot s) {
@@ -87,8 +91,8 @@ IntranetView describeIntranet(IntranetSnapshot s) {
       headline: 'Aguardando o servidor das pastas',
       tone: DotState.idle,
       checks: [
-        IntranetCheck(
-            DotState.idle, 'O master marca qual computador compartilha as pastas'),
+        IntranetCheck(DotState.idle,
+            'O master marca qual computador compartilha as pastas'),
       ],
       primaryAction: IntranetAction.none,
     );
@@ -130,14 +134,14 @@ IntranetView describeIntranet(IntranetSnapshot s) {
     return IntranetView(
       headline: s.onLan
           ? 'Conectado pela rede da empresa'
-          : 'Conectado pelo túnel seguro',
+          : 'Conectado à empresa pela intranet',
       tone: DotState.ok,
       checks: [
         const IntranetCheck(DotState.ok, 'Servidor ligado'),
         s.onLan
             ? const IntranetCheck(DotState.ok, 'Você está na empresa')
             : const IntranetCheck(
-                DotState.ok, 'Fora da empresa, pelo túnel seguro'),
+                DotState.ok, 'Fora da empresa, pela intranet OMNIA'),
         folder,
       ],
       primaryAction: action,

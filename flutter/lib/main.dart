@@ -269,7 +269,10 @@ void runMultiWindow(
       }
       break;
     case kAppTypeDesktopPortForward:
-      await restoreWindowPosition(WindowType.PortForward, windowId: kWindowId!);
+      if (argument['escondido'] != true) {
+        await restoreWindowPosition(WindowType.PortForward,
+            windowId: kWindowId!);
+      }
       break;
     case kAppTypeDesktopTerminal:
       await restoreWindowPosition(WindowType.Terminal, windowId: kWindowId!);
@@ -279,7 +282,10 @@ void runMultiWindow(
       exit(0);
   }
   // show window from hidden status
-  WindowController.fromWindowId(kWindowId!).show();
+  // OMNIA: o túnel das pastas fica escondido (roda por trás).
+  if (argument['escondido'] != true) {
+    WindowController.fromWindowId(kWindowId!).show();
+  }
 }
 
 void runConnectionManagerScreen() async {

@@ -2610,7 +2610,8 @@ connectMainDesktop(String id,
     String? password,
     String? connToken,
     bool? isSharedPassword,
-    String loginMethod = ''}) async {
+    String loginMethod = '',
+    bool tunelEscondido = false}) async {
   if (isFileTransfer) {
     await rustDeskWinManager.newFileTransfer(id,
         loginMethod: loginMethod,
@@ -2631,7 +2632,8 @@ connectMainDesktop(String id,
         password: password,
         isSharedPassword: isSharedPassword,
         connToken: connToken,
-        forceRelay: forceRelay);
+        forceRelay: forceRelay,
+        escondido: tunelEscondido && !isRDP);
   } else if (isTerminal) {
     await rustDeskWinManager.newTerminal(id,
         loginMethod: loginMethod,
@@ -2663,7 +2665,9 @@ connect(BuildContext context, String id,
     String? password,
     String? connToken,
     bool? isSharedPassword,
-    String loginMethod = ''}) async {
+    String loginMethod = '',
+    // OMNIA: túnel das pastas sem janela (roda por trás).
+    bool tunelEscondido = false}) async {
   if (id == '') return;
   if (!isDesktop || desktopType == DesktopType.main) {
     try {
@@ -2706,6 +2710,7 @@ connect(BuildContext context, String id,
         password: password,
         isSharedPassword: isSharedPassword,
         forceRelay: forceRelay,
+        tunelEscondido: tunelEscondido,
       );
     } else {
       await rustDeskWinManager.call(WindowType.Main, kWindowConnect, {

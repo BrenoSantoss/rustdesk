@@ -12,6 +12,7 @@ import 'package:flutter_hbb/omnia/rede/dialogos.dart';
 import 'package:flutter_hbb/omnia/rede/modelos.dart';
 import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 import 'package:flutter_hbb/omnia/rede/regras.dart' show situacaoAcesso;
+import 'package:flutter_hbb/omnia/rede/widgets.dart' show kOmniaNiveis;
 
 OmniaRede get _rede => OmniaRedeApp.rede;
 
