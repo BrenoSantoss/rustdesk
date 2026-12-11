@@ -30,6 +30,7 @@ class IntranetSnapshot {
     required this.folderMapped,
     required this.folderSupported,
     this.inNetwork = false,
+    this.serverOnline,
   });
 
   /// Este computador está numa rede OMNIA: o servidor das pastas vem dela,
@@ -43,6 +44,21 @@ class IntranetSnapshot {
 
   /// Só o Windows liga a pasta como unidade (A:).
   final bool folderSupported;
+
+  /// O servidor das pastas responde pela internet (consulta de online do
+  /// servidor público de encontro). Null = ainda não se sabe.
+  final bool? serverOnline;
+}
+
+/// Lê, no evento da consulta de online, se [id] está ligado. Null quando o
+/// ID não veio na resposta.
+bool? onlineNoEvento(Map<String, dynamic> evt, String id) {
+  final alvo = id.replaceAll(' ', '');
+  Set<String> lista(Object? v) =>
+      v is String ? v.split(',').where((x) => x.isNotEmpty).toSet() : {};
+  if (lista(evt['onlines']).contains(alvo)) return true;
+  if (lista(evt['offlines']).contains(alvo)) return false;
+  return null;
 }
 
 class IntranetView {
@@ -148,12 +164,31 @@ IntranetView describeIntranet(IntranetSnapshot s) {
     );
   }
 
+  // Sem rede da empresa nem intranet: a consulta de online diz se o
+  // problema é o servidor (desligado ou sem internet) ou só a distância.
+  if (s.serverOnline == false) {
+    return IntranetView(
+      headline: 'Servidor desligado ou sem internet',
+      tone: DotState.off,
+      checks: [
+        const IntranetCheck(
+            DotState.off, 'O servidor não responde pela internet'),
+        const IntranetCheck(
+            DotState.idle, 'As pastas voltam quando ele ligar'),
+        folder,
+      ],
+      primaryAction: action,
+    );
+  }
+
   return IntranetView(
     headline: 'Fora da empresa',
     tone: DotState.warn,
     checks: [
-      const IntranetCheck(DotState.idle,
-          'Se você está na empresa, o servidor pode estar desligado'),
+      s.serverOnline == true
+          ? const IntranetCheck(DotState.ok, 'Servidor ligado')
+          : const IntranetCheck(DotState.idle,
+              'Se você está na empresa, o servidor pode estar desligado'),
       const IntranetCheck(DotState.warn, 'Você está fora da empresa'),
       folder,
     ],

@@ -39,6 +39,24 @@ void main() {
         isEmpty);
   });
 
+  test('nenhuma tela credita o RustDesk (pedido do Breno)', () {
+    final r = <String>[];
+    for (final pasta in ['lib/mobile', 'lib/desktop']) {
+      for (final f in Directory(pasta)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))) {
+        final linhas = f.readAsLinesSync();
+        for (var i = 0; i < linhas.length; i++) {
+          if (linhas[i].contains('loadPowered(')) {
+            r.add('${f.path}:${i + 1}: ${linhas[i].trim()}');
+          }
+        }
+      }
+    }
+    expect(r, isEmpty);
+  });
+
   test('o checklist acha o que deve achar (conferência do próprio teste)', () {
     expect(
         RegExp(r'fontSize:\s*(?:[0-9]|1[01])(?:\.\d+)?\b')

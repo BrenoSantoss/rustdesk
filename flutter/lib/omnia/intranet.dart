@@ -112,6 +112,40 @@ class Omnia {
         daRede: false);
   }
 
+  static bool? _ultimoOnline;
+  static String _ultimoOnlineId = '';
+  static int _consultas = 0;
+
+  /// O servidor [id] está ligado na internet? Pergunta ao servidor público
+  /// de encontro (a mesma consulta que pinta os computadores de verde).
+  /// Sem resposta no [limite], vale a última conhecida desse ID (ou null).
+  static Future<bool?> servidorOnline(String id,
+      {Duration limite = const Duration(seconds: 4)}) async {
+    final alvo = id.replaceAll(' ', '');
+    if (alvo.isEmpty) return null;
+    if (alvo != _ultimoOnlineId) {
+      _ultimoOnlineId = alvo;
+      _ultimoOnline = null;
+    }
+    const evento = 'callback_query_onlines';
+    final nome = 'OmniaServidor${_consultas++}';
+    final resposta = Completer<bool?>();
+    platformFFI.registerEventHandler(evento, nome, (evt) async {
+      final v = onlineNoEvento(evt, alvo);
+      if (v != null && !resposta.isCompleted) resposta.complete(v);
+    });
+    try {
+      await bind.queryOnlines(ids: [alvo]);
+      final r = await resposta.future.timeout(limite, onTimeout: () => null);
+      if (r != null) _ultimoOnline = r;
+      return r ?? _ultimoOnline;
+    } catch (_) {
+      return _ultimoOnline;
+    } finally {
+      platformFFI.unregisterEventHandler(evento, nome);
+    }
+  }
+
   /// Foto da situação para o cartão do servidor e a página Arquivos.
   static Future<IntranetSnapshot> snapshot() async {
     final f = fonte;
@@ -122,6 +156,10 @@ class Omnia {
         !onLan &&
         await portOpen('127.0.0.1', kOmniaTunnelPort,
             timeout: const Duration(milliseconds: 300));
+    // Sem rede da empresa nem intranet: o servidor está ligado na internet?
+    final serverOnline = configured && !onLan && !tunnelOpen
+        ? await servidorOnline(f.serverId)
+        : null;
     final folderSupported = Platform.isWindows;
     if (configured && folderSupported) {
       pastas = await _situacaoAtual(f);
@@ -135,6 +173,7 @@ class Omnia {
       folderMapped: pastas.isNotEmpty && pastas.every((p) => p.ligada),
       folderSupported: folderSupported,
       inNetwork: naRede,
+      serverOnline: serverOnline,
     );
   }
 

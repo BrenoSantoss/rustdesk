@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/omnia/erros.dart';
 import 'package:flutter_hbb/omnia/intranet_state.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/rede/controlador.dart';
@@ -208,4 +209,67 @@ void main() {
       File('$pasta/inicio-$modo.png').writeAsBytesSync(png!);
     });
   }
+
+  // Celular fora da empresa com o servidor desligado: o cartão diz o que
+  // houve, e o botão Arquivos do servidor avisa em vez de abrir um erro.
+  testWidgets('prévia do celular com o servidor desligado', (t) async {
+    await t.runAsync(_fontes);
+    t.view.physicalSize = const Size(412, 520);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final p = OmniaPalette.light;
+    final view = describeIntranet(const IntranetSnapshot(
+      configured: true,
+      onLan: false,
+      tunnelOpen: false,
+      folderMapped: false,
+      folderSupported: false,
+      inNetwork: true,
+      serverOnline: false,
+    ));
+    final chave = GlobalKey();
+    await t.pumpWidget(RepaintBoundary(
+      key: chave,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _tema(p, Brightness.light),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Container(
+              padding: const EdgeInsets.all(OmniaUi.s4),
+              decoration: OmniaUi.cartao(p),
+              child: OmniaStatusHero(
+                view: view,
+                compact: true,
+                mensagem: kErroServidorDesligado,
+                erro: true,
+                extras: [
+                  OutlinedButton.icon(
+                    onPressed: _nada,
+                    icon: const Icon(Icons.folder_shared_outlined, size: 18),
+                    label: const Text('Arquivos do servidor'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await t.pump();
+    expect(t.takeException(), isNull);
+    expect(find.text('Servidor desligado ou sem internet'), findsOneWidget);
+
+    final pasta = Platform.environment['OMNIA_PREVIA'];
+    if (pasta == null || pasta.isEmpty) return;
+    final png = await t.runAsync(() async {
+      final borda =
+          chave.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final img = await borda.toImage(pixelRatio: 2);
+      final dados = await img.toByteData(format: ui.ImageByteFormat.png);
+      return dados!.buffer.asUint8List();
+    });
+    File('$pasta/celular-servidor-desligado.png').writeAsBytesSync(png!);
+  });
 }

@@ -40,6 +40,7 @@ import 'desktop/pages/view_camera_page.dart' as desktop_view_camera;
 import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
 import 'models/model.dart';
 import 'models/platform_model.dart';
+import 'package:flutter_hbb/omnia/erros.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/rede/rede_app.dart';
 
@@ -1406,6 +1407,10 @@ Widget msgboxIcon(String type) {
 // title should be null
 Widget msgboxContent(String type, String title, String text) {
   String translateText(String text) {
+    // OMNIA: computador desligado ou ID errado em português, sem o texto cru
+    // do servidor público.
+    final omnia = textoDoErroDeConexao(text);
+    if (omnia != null) return omnia;
     if (text.indexOf('Failed') == 0 && text.indexOf(': ') > 0) {
       List<String> words = text.split(': ');
       for (var i = 0; i < words.length; ++i) {

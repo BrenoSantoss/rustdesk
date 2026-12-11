@@ -11,6 +11,7 @@ IntranetSnapshot snap({
   bool folderMapped = true,
   bool folderSupported = true,
   bool inNetwork = false,
+  bool? serverOnline,
 }) =>
     IntranetSnapshot(
       configured: configured,
@@ -19,6 +20,7 @@ IntranetSnapshot snap({
       folderMapped: folderMapped,
       folderSupported: folderSupported,
       inNetwork: inNetwork,
+      serverOnline: serverOnline,
     );
 
 void main() {
@@ -105,6 +107,66 @@ void main() {
       expect(v.dots[2], DotState.idle);
       expect(v.checks[2].label, 'Pastas pelo botão Arquivos do servidor');
       expect(v.primaryAction, IntranetAction.none);
+    });
+
+    test('servidor desligado na internet: o cartão diz, sem palpite', () {
+      final v = describeIntranet(snap(
+          onLan: false,
+          folderMapped: false,
+          folderSupported: false,
+          inNetwork: true,
+          serverOnline: false));
+      expect(v.headline, 'Servidor desligado ou sem internet');
+      expect(v.tone, DotState.off);
+      expect(v.dots, [DotState.off, DotState.idle, DotState.idle]);
+      expect(v.checks[0].label, 'O servidor não responde pela internet');
+      expect(v.checks[1].label, 'As pastas voltam quando ele ligar');
+      expect(v.checks.map((c) => c.label),
+          isNot(contains('Se você está na empresa, o servidor pode estar desligado')));
+    });
+
+    test('servidor ligado e você fora da empresa', () {
+      final v = describeIntranet(snap(
+          onLan: false,
+          folderMapped: false,
+          folderSupported: false,
+          serverOnline: true));
+      expect(v.headline, 'Fora da empresa');
+      expect(v.dots, [DotState.ok, DotState.warn, DotState.idle]);
+      expect(v.checks[0].label, 'Servidor ligado');
+      expect(v.checks[1].label, 'Você está fora da empresa');
+    });
+
+    test('sem resposta da consulta: mantém o aviso de antes', () {
+      final v = describeIntranet(
+          snap(onLan: false, folderMapped: false, serverOnline: null));
+      expect(v.checks[0].label,
+          'Se você está na empresa, o servidor pode estar desligado');
+    });
+
+    test('Windows com servidor desligado continua oferecendo Conectar', () {
+      final v = describeIntranet(
+          snap(onLan: false, folderMapped: false, serverOnline: false));
+      expect(v.headline, 'Servidor desligado ou sem internet');
+      expect(v.primaryAction, IntranetAction.connectFolder);
+    });
+  });
+
+  group('onlineNoEvento', () {
+    test('lê o resultado da consulta de online', () {
+      final evt = {'onlines': '111,528128463', 'offlines': '999'};
+      expect(onlineNoEvento(evt, '528128463'), isTrue);
+      expect(onlineNoEvento(evt, '999'), isFalse);
+    });
+    test('ID que não veio na resposta é desconhecido', () {
+      expect(onlineNoEvento({'onlines': '111', 'offlines': ''}, '528128463'),
+          isNull);
+      expect(onlineNoEvento({'name': 'callback_query_onlines'}, '1'), isNull);
+    });
+    test('ID com espaços confere igual', () {
+      expect(onlineNoEvento({'onlines': '', 'offlines': '528128463'},
+              '528 128 463'),
+          isFalse);
     });
   });
 

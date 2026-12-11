@@ -292,11 +292,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
     final customClientSection = CustomSettingsSection(
         child: Column(
       children: [
-        if (bind.isCustomClient())
-          Align(
-            alignment: Alignment.center,
-            child: loadPowered(context),
-          ),
+        // OMNIA: sem crédito ao RustDesk na tela.
         Align(
           alignment: Alignment.center,
           child: loadLogo(),

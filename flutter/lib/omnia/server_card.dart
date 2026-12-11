@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/omnia/erros.dart';
 import 'package:flutter_hbb/omnia/intranet.dart';
 import 'package:flutter_hbb/omnia/palette.dart';
 import 'package:flutter_hbb/omnia/rede/dialogos.dart';
@@ -108,6 +109,32 @@ class _OmniaServerCardState extends State<OmniaServerCard> {
     _refresh();
   }
 
+  /// No celular: confere se o servidor está ligado antes de abrir a
+  /// transferência de arquivos, para não cair num erro do servidor público.
+  Future<void> _arquivosDoServidor() async {
+    if (_busy) return;
+    final id = Omnia.serverId;
+    setState(() {
+      _busy = true;
+      _message = '';
+      _erro = false;
+    });
+    final online = await Omnia.servidorOnline(id);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (online == false) {
+        _message = kErroServidorDesligado;
+        _erro = true;
+      }
+    });
+    if (online == false) {
+      _refresh();
+      return;
+    }
+    connect(context, id, isFileTransfer: true);
+  }
+
   Future<void> _desconectar() async {
     final msg = await Omnia.disconnectFolders();
     if (!mounted) return;
@@ -174,8 +201,7 @@ class _OmniaServerCardState extends State<OmniaServerCard> {
           // No celular não há unidade de rede: transferência de arquivos.
           if (!isWindows && Omnia.serverId.isNotEmpty)
             OutlinedButton.icon(
-              onPressed: () =>
-                  connect(context, Omnia.serverId, isFileTransfer: true),
+              onPressed: _busy ? null : _arquivosDoServidor,
               icon: const Icon(Icons.folder_shared_outlined, size: 18),
               label: const Text('Arquivos do servidor'),
             ),
