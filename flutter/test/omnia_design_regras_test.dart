@@ -57,6 +57,21 @@ void main() {
     expect(r, isEmpty);
   });
 
+  // O fundo pintado com Ink fica onde o campo estava quando o cartão de cima
+  // muda de altura (a lista não repinta o Material de baixo). No celular
+  // aparecia uma caixa cinza por cima de "Acessar outro computador".
+  test('o Início do celular não pinta fundo com Ink', () {
+    final linhas =
+        File('lib/mobile/pages/connection_page.dart').readAsLinesSync();
+    final r = <String>[];
+    for (var i = 0; i < linhas.length; i++) {
+      if (RegExp(r'\bInk\(').hasMatch(linhas[i])) {
+        r.add('connection_page.dart:${i + 1}: ${linhas[i].trim()}');
+      }
+    }
+    expect(r, isEmpty);
+  });
+
   test('o checklist acha o que deve achar (conferência do próprio teste)', () {
     expect(
         RegExp(r'fontSize:\s*(?:[0-9]|1[01])(?:\.\d+)?\b')

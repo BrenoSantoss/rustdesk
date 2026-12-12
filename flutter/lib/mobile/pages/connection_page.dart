@@ -193,11 +193,11 @@ class _ConnectionPageState extends State<ConnectionPage> {
       height: 84,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.all(Radius.circular(13)),
-          ),
+        // OMNIA: Material, não Ink: o fundo do Ink ficava parado onde o campo
+        // estava quando o cartão do servidor mudava de altura.
+        child: Material(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.all(Radius.circular(13)),
           child: Row(
             children: <Widget>[
               Expanded(
