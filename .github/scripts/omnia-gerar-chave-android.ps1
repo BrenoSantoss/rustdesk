@@ -65,6 +65,12 @@ if ((ConvertTo-Texto $Senha).Length -lt 8) {
     Write-Host 'A senha precisa ter 8 caracteres ou mais. Nada foi criado; rode de novo.'
     exit 1
 }
+# O Java não aceita senha com acento (ou ç) neste tipo de chave.
+if ((ConvertTo-Texto $Senha) -match '[^\x20-\x7E]') {
+    Write-Host 'A senha não pode ter acento nem ç: use letras sem acento, números e símbolos.'
+    Write-Host 'Nada foi criado; rode de novo.'
+    exit 1
+}
 
 New-Item -ItemType Directory -Force $Pasta | Out-Null
 $env:OMNIA_CHAVE_SENHA = ConvertTo-Texto $Senha

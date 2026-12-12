@@ -15,7 +15,7 @@ $script = Join-Path $aqui 'omnia-gerar-chave-android.ps1'
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('omnia-chave-teste-' + [guid]::NewGuid().ToString('N'))
 $falhas = 0
 $feitos = 0
-$esperados = 5
+$esperados = 6
 function Write-Ok([string]$m) { Write-Host "ok    - $m"; $script:feitos++ }
 function Write-Falha([string]$m) { Write-Host "FALHA - $m"; $script:falhas++; $script:feitos++ }
 function New-SenhaAleatoria {
@@ -38,6 +38,12 @@ try {
     foreach ($c in 'abc12'.ToCharArray()) { $curta.AppendChar($c) }
     & $script -Pasta (Join-Path $tmp 'curta') -Senha $curta -SemAreaDeTransferencia *> $null
     if (Test-Path (Join-Path $tmp 'curta\omnia-android.jks')) { Write-Falha 'aceitou senha curta' } else { Write-Ok 'recusa senha curta' }
+
+    # 1b. Senha com acento: o Java não aceita; recusa e explica.
+    $acento = New-Object Security.SecureString
+    foreach ($c in 'ação-12345678'.ToCharArray()) { $acento.AppendChar($c) }
+    $saidaAcento = & $script -Pasta (Join-Path $tmp 'acento') -Senha $acento -SemAreaDeTransferencia *>&1 | Out-String
+    if (-not (Test-Path (Join-Path $tmp 'acento\omnia-android.jks')) -and $saidaAcento -match 'acento') { Write-Ok 'recusa senha com acento e explica' } else { Write-Falha "senha com acento: $saidaAcento" }
 
     # 2. Cria a chave com senha boa.
     $senha = New-SenhaAleatoria
