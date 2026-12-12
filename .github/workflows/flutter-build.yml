@@ -220,14 +220,14 @@ jobs:
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
-        # subosito only ships an x64 Windows SDK (Flutter's release manifest lists x64 only),
-        # so it installs x64 on both arches. The arm64 runner re-bootstraps Dart to arm64 in
-        # the next step.
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225  # v2.12.0; https://github.com/subosito/flutter-action/issues/277
-        with:
-          channel: "stable"
-          flutter-version: ${{ matrix.job.arch == 'aarch64' && env.FLUTTER_WINDOWS_ARM_VERSION || env.FLUTTER_VERSION }}
-          architecture: x64
+        # Flutter's release manifest lists x64 only, so x64 is installed on both arches. The
+        # arm64 runner re-bootstraps Dart to arm64 in the next step.
+        # OMNIA: instalação pelo script do OMNIA (confere o SHA-256 e para com erro claro).
+        # O subosito/flutter-action não para em erro e, desde 11/12/2026, "instalava" aqui
+        # sem baixar nada; o build quebrava no passo seguinte sem dizer por quê.
+        shell: pwsh
+        run: |
+          ./.github/scripts/omnia-instalar-flutter.ps1 -Versao '${{ matrix.job.arch == 'aarch64' && env.FLUTTER_WINDOWS_ARM_VERSION || env.FLUTTER_VERSION }}'
 
       - name: Force arm64 Dart SDK + engine
         # The x64 SDK subosito installs bundles an x64 Dart with a matching engine-dart-sdk.stamp,
@@ -267,18 +267,14 @@ jobs:
       - name: Replace engine with rustdesk custom flutter engine
         if: ${{ matrix.job.arch == 'x86_64' }}
         run: |
-          # OMNIA (provisório): desde 11/12 este passo quebra em 2 s, logo depois
-          # de um "Install flutter" de 8 s (antes, 77 s). O log só abre com login;
-          # as anotações (::warning::) são públicas e dizem o que houve.
-          $fl = Get-Command flutter -ErrorAction SilentlyContinue
-          $tc = (Get-ChildItem C:/hostedtoolcache/windows/flutter -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ', '
-          Write-Host "::warning::OMNIA diag: flutter no PATH=[$($fl.Source)] toolcache=[$tc] subosito CACHE-PATH=[${{ steps.flutter.outputs['CACHE-PATH'] }}] VERSION=[${{ steps.flutter.outputs.VERSION }}]"
+          # OMNIA: se o flutter doctor falhar, as últimas linhas viram anotações
+          # (::warning::), que são públicas; o log só abre com login.
           $doctor = flutter doctor -v 2>&1 | Out-String
           $codigo = $LASTEXITCODE
           Write-Host $doctor
           if ($codigo -ne 0) {
+            # Como antes: o doctor reclamar não para o build; só fica anotado.
             foreach ($l in ($doctor -split "`n" | Where-Object { $_.Trim() } | Select-Object -Last 8)) { Write-Host "::warning::OMNIA doctor: $($l.Trim())" }
-            exit $codigo
           }
           flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
