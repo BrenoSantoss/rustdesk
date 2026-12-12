@@ -267,7 +267,19 @@ jobs:
       - name: Replace engine with rustdesk custom flutter engine
         if: ${{ matrix.job.arch == 'x86_64' }}
         run: |
-          flutter doctor -v
+          # OMNIA (provisório): desde 11/12 este passo quebra em 2 s, logo depois
+          # de um "Install flutter" de 8 s (antes, 77 s). O log só abre com login;
+          # as anotações (::warning::) são públicas e dizem o que houve.
+          $fl = Get-Command flutter -ErrorAction SilentlyContinue
+          $tc = (Get-ChildItem C:/hostedtoolcache/windows/flutter -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ', '
+          Write-Host "::warning::OMNIA diag: flutter no PATH=[$($fl.Source)] toolcache=[$tc] subosito CACHE-PATH=[${{ steps.flutter.outputs['CACHE-PATH'] }}] VERSION=[${{ steps.flutter.outputs.VERSION }}]"
+          $doctor = flutter doctor -v 2>&1 | Out-String
+          $codigo = $LASTEXITCODE
+          Write-Host $doctor
+          if ($codigo -ne 0) {
+            foreach ($l in ($doctor -split "`n" | Where-Object { $_.Trim() } | Select-Object -Last 8)) { Write-Host "::warning::OMNIA doctor: $($l.Trim())" }
+            exit $codigo
+          }
           flutter precache --windows
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
           # The `main` release is re-uploaded in place: a new engine needs its hash here.
@@ -1784,12 +1796,23 @@ jobs:
           # env.ANDROID_SIGN_TOOL_VERSION is set by Step "Setup sign tool version variable"
           BUILD_TOOLS_VERSION: ${{ env.ANDROID_SIGN_TOOL_VERSION }}
 
+      # OMNIA: o assinador gera "...-signed.apk"; o APK volta para o nome de
+      # sempre (o dos links) e o build para se ele ainda tiver a chave de teste.
+      - name: OMNIA - APK assinado com o nome de sempre
+        if: env.ANDROID_SIGNING_KEY != null
+        shell: bash
+        run: |
+          bash ./.github/scripts/omnia-apk-assinado.sh \
+            "${{ steps.sign-rustdesk.outputs.signedReleaseFile }}" \
+            "signed-apk/OMNIA-${{ env.VERSION }}-${{ matrix.job.arch }}.apk" \
+            "/usr/local/lib/android/sdk/build-tools/${{ env.ANDROID_SIGN_TOOL_VERSION }}/apksigner"
+
       - name: Upload Artifacts
         if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
-          path: ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
+          path: signed-apk/OMNIA-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
 
       - name: Publish signed apk package
         if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
@@ -1798,7 +1821,7 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
+            signed-apk/OMNIA-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
 
       - name: Publish unsigned apk package
         if: env.ANDROID_SIGNING_KEY == null && env.UPLOAD_ARTIFACT == 'true'
@@ -1974,12 +1997,23 @@ jobs:
           # env.ANDROID_SIGN_TOOL_VERSION is set by Step "Setup sign tool version variable"
           BUILD_TOOLS_VERSION: ${{ env.ANDROID_SIGN_TOOL_VERSION }}
 
+      # OMNIA: o assinador gera "...-signed.apk"; o APK volta para o nome de
+      # sempre (o dos links) e o build para se ele ainda tiver a chave de teste.
+      - name: OMNIA - APK assinado com o nome de sempre
+        if: env.ANDROID_SIGNING_KEY != null
+        shell: bash
+        run: |
+          bash ./.github/scripts/omnia-apk-assinado.sh \
+            "${{ steps.sign-rustdesk.outputs.signedReleaseFile }}" \
+            "signed-apk/OMNIA-${{ env.VERSION }}-universal${{ env.suffix }}.apk" \
+            "/usr/local/lib/android/sdk/build-tools/${{ env.ANDROID_SIGN_TOOL_VERSION }}/apksigner"
+
       - name: Upload Artifacts
         if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
-          path: ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
+          path: signed-apk/OMNIA-${{ env.VERSION }}-universal${{ env.suffix }}.apk
 
       - name: Publish signed apk package
         if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
@@ -1988,7 +2022,7 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
+            signed-apk/OMNIA-${{ env.VERSION }}-universal${{ env.suffix }}.apk
 
       - name: Publish unsigned apk package
         if: env.ANDROID_SIGNING_KEY == null && env.UPLOAD_ARTIFACT == 'true'
